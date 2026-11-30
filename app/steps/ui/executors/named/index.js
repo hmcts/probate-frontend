@@ -17,6 +17,11 @@ class ExecutorsNamed extends ValidationStep {
         let ctx = super.getContextData(req);
         ctx = this.createExecutorList(ctx, req.session.form);
         this.setCodicilFlagInCtx(ctx, req.session.form);
+        const isExecutorsNamedSubmission = req.method === 'POST' && req.path === ExecutorsNamed.getUrl();
+        const executorsNamedSubmitted = Object.prototype.hasOwnProperty.call(req.body || {}, 'executorsNamed');
+        if (isExecutorsNamedSubmission && !executorsNamedSubmitted) {
+            delete ctx.executorsNamed;
+        }
         return ctx;
     }
 
@@ -64,15 +69,15 @@ class ExecutorsNamed extends ValidationStep {
 
     handlePost(ctx, errors, formdata, session) {
         const isSaveAndClose = typeof get(ctx, 'isSaveAndClose') !== 'undefined' && get(ctx, 'isSaveAndClose') === 'true';
+        const hasValidExecutorsNamedAnswer = ctx.executorsNamed === 'optionYes' || ctx.executorsNamed === 'optionNo';
         if (!isSaveAndClose) {
-            const executorsNamedChecked = ctx.executorsNamedChecked === 'true';
-            if (executorsNamedChecked === false && ctx.codicilPresent) {
+            if (!hasValidExecutorsNamedAnswer && ctx.codicilPresent) {
                 errors.push(FieldError('executorsNamed', 'requiredCodicils', this.resourcePath,
                     this.generateContent({}, {}, session.language), session.language));
-            } else if (executorsNamedChecked === false) {
+            } else if (!hasValidExecutorsNamedAnswer) {
                 errors.push(FieldError('executorsNamed', 'required', this.resourcePath,
                     this.generateContent({}, {}, session.language), session.language));
-            } else if (ctx.list.length < 1 || ctx.list.length > 20) {
+            } else if (ctx.executorsNamed === 'optionYes' && (ctx.list.length < 1 || ctx.list.length > 20)) {
                 errors.push(FieldError('executorsNamed', 'invalid', this.resourcePath,
                     this.generateContent({}, {}, session.language), session.language));
             }

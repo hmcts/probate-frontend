@@ -77,7 +77,7 @@ class ExecutorsNamed extends ValidationStep {
             } else if (!hasValidExecutorsNamedAnswer) {
                 errors.push(FieldError('executorsNamed', 'required', this.resourcePath,
                     this.generateContent({}, {}, session.language), session.language));
-            } else if (ctx.executorsNamed === 'optionYes' && (ctx.list.length < 1 || ctx.list.length > 20)) {
+            } else if (ctx.list.length < 1 || ctx.list.length > 20) {
                 errors.push(FieldError('executorsNamed', 'invalid', this.resourcePath,
                     this.generateContent({}, {}, session.language), session.language));
             }

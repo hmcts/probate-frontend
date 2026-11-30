@@ -102,57 +102,45 @@ describe('executors-named', () => {
         });
 
         it('test required error displayed when no answer selected after previous yes answer was saved', (done) => {
+            sessionData.executors.executorsNamed = 'optionYes';
+            sessionData.executors.executorName = ['Fred Exec One', 'Jeff Exec Two'];
             testWrapper.agent.post('/prepare-session/form')
                 .send(sessionData)
                 .end(() => {
-                    const savedAnswer = {
-                        executorsNamed: 'optionYes',
-                        executorName: ['Fred Exec One', 'Jeff Exec Two']
-                    };
-                    testWrapper.agent.post('/prepare-session/executorsnamed')
-                        .send(savedAnswer)
-                        .end(() => {
-                            const data = {};
-                            testWrapper.testErrors(done, data, 'required');
-                        });
+                    const data = {};
+                    testWrapper.testErrors(done, data, 'required');
                 });
         });
 
         it('test save and close with no answer redirects to task list and preserves saved executor details', (done) => {
+            sessionData.executors.executorsNamed = 'optionYes';
+            sessionData.executors.executorName = ['Fred Exec One', 'Jeff Exec Two'];
             testWrapper.agent.post('/prepare-session/form')
                 .send(sessionData)
                 .end(() => {
-                    const savedAnswer = {
-                        executorsNamed: 'optionYes',
-                        executorName: ['Fred Exec One', 'Jeff Exec Two']
-                    };
-                    testWrapper.agent.post('/prepare-session/executorsnamed')
-                        .send(savedAnswer)
-                        .end(() => {
-                            testWrapper.agent.post('/executors-named')
-                                .type('form')
-                                .send({isSaveAndClose: 'true'})
-                                .expect('location', expectedNextUrlForTaskList)
-                                .expect(302)
-                                .end(err => {
-                                    if (err) {
-                                        done(err);
+                    testWrapper.agent.post('/executors-named')
+                        .type('form')
+                        .send({isSaveAndClose: 'true'})
+                        .expect('location', expectedNextUrlForTaskList)
+                        .expect(302)
+                        .end(err => {
+                            if (err) {
+                                done(err);
+                                return;
+                            }
+                            testWrapper.agent.get('/executors-named')
+                                .expect('Content-type', /html/)
+                                .end((getErr, response) => {
+                                    if (getErr) {
+                                        done(getErr);
                                         return;
                                     }
-                                    testWrapper.agent.get('/executors-named')
-                                        .expect('Content-type', /html/)
-                                        .end((getErr, response) => {
-                                            if (getErr) {
-                                                done(getErr);
-                                                return;
-                                            }
-                                            if (!response.text.includes('Bobby Applicant') ||
-                                                !response.text.includes('Jeff Exec Two')) {
-                                                done(new Error('Expected saved executor details to remain visible'));
-                                                return;
-                                            }
-                                            done();
-                                        });
+                                    if (!response.text.includes('Bobby Applicant') ||
+                                        !response.text.includes('Jeff Exec Two')) {
+                                        done(new Error('Expected saved executor details to remain visible'));
+                                        return;
+                                    }
+                                    done();
                                 });
                         });
                 });

@@ -210,6 +210,19 @@ describe('ExecutorsNamed', () => {
             ]);
         });
 
+        it('should add invalid error if list length is greater than 20 and executorsNamed is optionNo', () => {
+            ctx.executorsNamed = 'optionNo';
+            ctx.list = new Array(21).fill({});
+            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
+            expect(errors).to.deep.equal([
+                {
+                    field: 'executorsNamed',
+                    href: '#executorsNamed',
+                    msg: content.errors.executorsNamed.invalid
+                }
+            ]);
+        });
+
         it('should set executorName if executorsNamed is optionYes', () => {
             ctx.executorsNamed = 'optionYes';
             ctx.list = [{fullName: 'Executor 1'}, {fullName: 'Executor 2'}];

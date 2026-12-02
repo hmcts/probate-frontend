@@ -34,6 +34,20 @@ class ExecutorsNamed extends ValidationStep {
         return [ctx];
     }
 
+    validate(ctx, formdata, language) {
+        const [isValid, errors] = super.validate(ctx, formdata, language);
+        if (!isValid && ctx.codicilPresent && typeof ctx.executorsNamed === 'undefined') {
+            const requiredCodicilsError = FieldError('executorsNamed', 'requiredCodicils', this.resourcePath,
+                this.generateContent({}, {}, language), language);
+            errors.forEach(error => {
+                if (error.field === 'executorsNamed') {
+                    error.msg = requiredCodicilsError.msg;
+                }
+            });
+        }
+        return [isValid, errors];
+    }
+
     createExecutorList(ctx, formdata) {
         const executorsWrapper = new ExecutorsWrapper(formdata.executors);
         ctx.list = executorsWrapper.executors();
@@ -71,10 +85,7 @@ class ExecutorsNamed extends ValidationStep {
         const isSaveAndClose = typeof get(ctx, 'isSaveAndClose') !== 'undefined' && get(ctx, 'isSaveAndClose') === 'true';
         const hasValidExecutorsNamedAnswer = ctx.executorsNamed === 'optionYes' || ctx.executorsNamed === 'optionNo';
         if (!isSaveAndClose) {
-            if (!hasValidExecutorsNamedAnswer && ctx.codicilPresent) {
-                errors.push(FieldError('executorsNamed', 'requiredCodicils', this.resourcePath,
-                    this.generateContent({}, {}, session.language), session.language));
-            } else if (!hasValidExecutorsNamedAnswer) {
+            if (!hasValidExecutorsNamedAnswer) {
                 errors.push(FieldError('executorsNamed', 'required', this.resourcePath,
                     this.generateContent({}, {}, session.language), session.language));
             } else if (ctx.list.length < 1 || ctx.list.length > 20) {

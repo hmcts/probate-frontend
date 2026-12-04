@@ -17,7 +17,7 @@ services:
   orchestrator:
     url: https://probate-orchestrator-service-pr-1378.preview.platform.hmcts.net
   validation:
-    url: http://probate-business-service-pr-1191.preview.platform.hmcts.net/validate
+    url: http://probate-business-service-aat.service.core-compute-aat.internal/validate
   payment:
     url: http://payment-api-aat.service.core-compute-aat.internal
   feesRegister:

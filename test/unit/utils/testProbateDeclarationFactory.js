@@ -66,6 +66,7 @@ describe('ProbateDeclarationFactory', () => {
             expect(templateData).to.deep.equal({
                 legalStatement: {
                     en: {
+                        grantTypeHeader: content.en.probateHeader,
                         applicant: content.en[`legalStatementApplicant${multipleApplicantSuffix}`]
                             .replace('{detailsOfApplicants}', FormatName.formatMultipleNamesAndAddress(executorsApplying, content.en, formdata.applicantAddress))
                             .replace('{applicantName}', formdata.applicantName)
@@ -88,6 +89,7 @@ describe('ProbateDeclarationFactory', () => {
                             .replace('{applicantName}', formdata.applicantName)
                     },
                     cy: {
+                        grantTypeHeader: content.cy.probateHeader,
                         applicant: content.cy[`legalStatementApplicant${multipleApplicantSuffix}`]
                             .replace('{detailsOfApplicants}', FormatName.formatMultipleNamesAndAddress(executorsApplying, content.cy, formdata.applicantAddress))
                             .replace('{applicantName}', formdata.applicantName)
@@ -145,6 +147,29 @@ describe('ProbateDeclarationFactory', () => {
                     }
                 }
             });
+            done();
+        });
+
+        it('should return admon will grant header when applicant is not an executor', (done) => {
+            formdata.applicant.executor = 'optionNo';
+
+            const templateData = probateDeclarationFactory.build(
+                ctx, content, formdata, multipleApplicantSuffix, executorsApplying, executorsApplyingText, executorsNotApplyingText
+            );
+
+            expect(templateData.legalStatement.en.grantTypeHeader).to.equal(content.en.admonWillHeader);
+            expect(templateData.legalStatement.cy.grantTypeHeader).to.equal(content.cy.admonWillHeader);
+            done();
+        });
+
+        it('should return admon will grant header when caseType indicates admon will', (done) => {
+            formdata.caseType = 'admonWill';
+
+            const templateData = probateDeclarationFactory.build(
+                ctx, content, formdata, multipleApplicantSuffix, executorsApplying, executorsApplyingText, executorsNotApplyingText
+            );
+            expect(templateData.legalStatement.en.grantTypeHeader).to.equal(content.en.admonWillHeader);
+            expect(templateData.legalStatement.cy.grantTypeHeader).to.equal(content.cy.admonWillHeader);
             done();
         });
     });

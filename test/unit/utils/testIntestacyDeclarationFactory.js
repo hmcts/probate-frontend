@@ -60,6 +60,7 @@ describe('IntestacyDeclarationFactory', () => {
             expect(templateData).to.deep.equal({
                 legalStatement: {
                     en: {
+                        grantTypeHeader: content.en.intestacyHeader,
                         intro: content.en[`intro${multipleApplicantSuffix}`]
                             .replace('{applicantName}', formdata.applicantName),
                         applicant: content.en[`legalStatementApplicant${multipleApplicantSuffix}`]
@@ -90,6 +91,7 @@ describe('IntestacyDeclarationFactory', () => {
                             .replace('{deceasedName}', formdata.deceasedName),
                     },
                     cy: {
+                        grantTypeHeader: content.cy.intestacyHeader,
                         intro: content.cy[`intro${multipleApplicantSuffix}`]
                             .replace('{applicantName}', formdata.applicantName),
                         applicant: content.cy[`legalStatementApplicant${multipleApplicantSuffix}`]
@@ -170,6 +172,7 @@ describe('IntestacyDeclarationFactory', () => {
             expect(templateData).to.deep.equal({
                 legalStatement: {
                     en: {
+                        grantTypeHeader: content.en.intestacyHeader,
                         intro: content.en[`intro${multipleApplicantSuffix}`]
                             .replace('{applicantName}', formdata.applicantName),
                         applicant: content.en[`legalStatementApplicant${multipleApplicantSuffix}`]
@@ -200,6 +203,7 @@ describe('IntestacyDeclarationFactory', () => {
                             .replace('{deceasedName}', formdata.deceasedName),
                     },
                     cy: {
+                        grantTypeHeader: content.cy.intestacyHeader,
                         intro: content.cy[`intro${multipleApplicantSuffix}`]
                             .replace('{applicantName}', formdata.applicantName),
                         applicant: content.cy[`legalStatementApplicant${multipleApplicantSuffix}`]

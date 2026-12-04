@@ -3,12 +3,12 @@
 const FormatName = require('app/utils/FormatName');
 
 class ProbateDeclarationFactory {
-
     static build(ctx, content, formdata, multipleApplicantSuffix, executorsApplying, executorsApplyingText, executorsNotApplyingText) {
         const legalStatement = {};
         const declaration = {};
 
         legalStatement.en = {
+            grantTypeHeader: this.getGrantTypeHeader(content.en, formdata),
             intro: content.en[`intro${multipleApplicantSuffix}`]
                 .replace('{applicantName}', formdata.applicantName),
             applicant: content.en[`legalStatementApplicant${multipleApplicantSuffix}`]
@@ -48,6 +48,7 @@ class ProbateDeclarationFactory {
         };
 
         legalStatement.cy = {
+            grantTypeHeader: this.getGrantTypeHeader(content.cy, formdata),
             intro: content.cy[`intro${multipleApplicantSuffix}`]
                 .replace('{applicantName}', formdata.applicantName),
             applicant: content.cy[`legalStatementApplicant${multipleApplicantSuffix}`]
@@ -87,6 +88,18 @@ class ProbateDeclarationFactory {
         };
 
         return {legalStatement, declaration};
+    }
+
+    static getGrantTypeHeader(content, formdata) {
+        return this.isAdmonWillCase(formdata) ? content.admonWillHeader : content.probateHeader;
+    }
+
+    static isAdmonWillCase(formdata) {
+        const caseType = (formdata.caseType || '').toString().toLowerCase();
+        const grantType = (formdata.grantType || '').toString().toLowerCase();
+        const applicantIsNotExecutor = formdata.applicant && formdata.applicant.executor === 'optionNo';
+        const admonWillTokens = ['admonwill', 'admon_will', 'admon-will', 'admon will'];
+        return admonWillTokens.includes(caseType) || admonWillTokens.includes(grantType) || applicantIsNotExecutor;
     }
 }
 

@@ -67,6 +67,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased has assets overseas and the total net value is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -170,6 +171,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was divorced, the applicant is the child, has siblings and is adopted', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -264,6 +266,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was divorced, the applicant is the child, has siblings and is not adopted', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -359,6 +362,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was divorced, the applicant is the child, has no siblings and is adopted', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -455,6 +459,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was divorced, the applicant is the child, has no siblings and is not adopted', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -549,6 +554,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has siblings and is adopted, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -647,6 +653,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has siblings and is not adopted, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -745,6 +752,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has no siblings and is adopted, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -843,6 +851,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has no siblings and is not adopted, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -941,6 +950,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has siblings and is adopted, the estate is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1045,6 +1055,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has siblings and is not adopted, the estate is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1149,6 +1160,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has no siblings and is adopted, the estate is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1254,6 +1266,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has no siblings and is not adopted, the estate is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1359,6 +1372,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, had no children, the applicant is the spouse', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1460,6 +1474,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, had children, the applicant is the spouse, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1561,6 +1576,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, had no children, the applicant is the spouse, the estate is more the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1667,6 +1683,7 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, had children, the applicant is the spouse, the estate is more the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'admonWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',

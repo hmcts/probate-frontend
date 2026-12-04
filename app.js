@@ -174,7 +174,6 @@ exports.init = function (isA11yTest = false, a11yTestSession = {}, ftValue) {
             ],
             styleSrc: [
                 '\'self\'',
-                '\'unsafe-inline\'',
                 'tagmanager.google.com',
                 'fonts.googleapis.com',
                 '*.googletagmanager.com'

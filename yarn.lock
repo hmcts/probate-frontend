@@ -911,7 +911,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@es-joy/jsdoccomment@npm:^1.1.0, @es-joy/jsdoccomment@npm:~1.2.5":
+"@es-joy/jsdoccomment@npm:^1.1.0":
   version: 1.2.6
   resolution: "@es-joy/jsdoccomment@npm:1.2.6"
   dependencies:
@@ -921,6 +921,19 @@ __metadata:
     esquery: "npm:^1.7.0"
     jsdoc-type-pratt-parser: "npm:~9.5.1"
   checksum: 10/c197d1014bc9535601bba3ca628b75dfde0c2cc595bf985f06f548dfd2aef119f3a9ff03640ec0aaa116f63c1323d4bebf4e84df87ec2154beff0232f5ecb0b3
+  languageName: node
+  linkType: hard
+
+"@es-joy/jsdoccomment@npm:~1.2.7":
+  version: 1.2.7
+  resolution: "@es-joy/jsdoccomment@npm:1.2.7"
+  dependencies:
+    "@types/estree": "npm:^1.0.11"
+    "@typescript-eslint/types": "npm:^8.74.0"
+    comment-parser: "npm:1.4.11"
+    esquery: "npm:^1.7.0"
+    jsdoc-type-pratt-parser: "npm:~9.5.1"
+  checksum: 10/1a79820e62a51e0fe60908f80493b34bc796955bd6446881a22cc7444aa1e43b81e85a51390d9e74d695a44e91217e747e22dac9cf1fa103aee44986bc3eea60
   languageName: node
   linkType: hard
 
@@ -6874,11 +6887,11 @@ __metadata:
   linkType: hard
 
 "eslint-plugin-jsdoc@npm:^65.7.3":
-  version: 65.7.3
-  resolution: "eslint-plugin-jsdoc@npm:65.7.3"
+  version: 65.7.5
+  resolution: "eslint-plugin-jsdoc@npm:65.7.5"
   dependencies:
     "@es-joy/escodegen": "npm:^5.0.1"
-    "@es-joy/jsdoccomment": "npm:~1.2.5"
+    "@es-joy/jsdoccomment": "npm:~1.2.7"
     "@es-joy/resolve.exports": "npm:1.2.0"
     "@typescript-eslint/utils": "npm:^8.74.0"
     are-docs-informative: "npm:^0.1.1"
@@ -6899,7 +6912,7 @@ __metadata:
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10/5cd4fe4d5477ab152464a4335e5aab1ebffeb5cdddbc7f201e6f54f282b4df503cac1236c28a7604fb69623f6f3791b5cbb25a6d0b7df7c915818cda0253225a
+  checksum: 10/a924064e4565496ff62d36a52649747643d3e827575f205e71143ca203c50d4e777ca70a41487efc1ea90be71259337c18ed404fe41818e6e08142d560280eae
   languageName: node
   linkType: hard
 

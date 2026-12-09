@@ -97,7 +97,7 @@ class PaymentBreakdown extends Step {
                 return [ctx, errors];
             }
 
-            const [canCreatePayment, paymentStatus] = yield this.canCreatePayment(ctx, formdata, serviceAuthResult);
+            let [canCreatePayment, paymentStatus] = yield this.canCreatePayment(ctx, formdata, serviceAuthResult);
             logger.info(`canCreatePayment result = ${canCreatePayment} with status ${paymentStatus}`);
             if (paymentStatus && paymentStatus.toLowerCase() === 'initiated') {
                 const paymentCreateServiceUrl = config.services.payment.url + config.services.payment.paths.createPayment;
@@ -111,9 +111,16 @@ class PaymentBreakdown extends Step {
                 const paymentResponse = yield payment.get(data);
                 logger.info('Checking status of reference = ' + ctx.reference + ' with response = ' + paymentResponse.status);
                 if (paymentResponse.status && paymentResponse.status.toLowerCase() === 'initiated') {
-                    logger.error('As payment is still Initiated, user will need to wait for this state to expire.');
-                    errors.push(FieldError('payment', 'initiated', this.resourcePath, this.generateContent(ctx, formdata, session.language), session.language));
-                    return [ctx, errors];
+
+                    logger.info(`ctx.bypass: ${ctx.bypass}`);
+                    if (ctx.bypass && Array.isArray(ctx.bypass) && ctx.bypass[0] === "initiated" ) {
+                        logger.warn(`Case ${formdata.ccdCase.id} is bypassing payment timeout with initiated payment ${ctx.reference}`);
+                        canCreatePayment = true;
+                    } else {
+                        logger.error('As payment is still Initiated, user will need to wait for this state to expire.');
+                        errors.push(FieldError('payment', 'initiated', this.resourcePath, this.generateContent(ctx, formdata, session.language), session.language));
+                        return [ctx, errors];
+                    }
                 }
             }
 

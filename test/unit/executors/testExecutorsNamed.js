@@ -148,22 +148,22 @@ describe('ExecutorsNamed', () => {
             session = {language: 'en'};
         });
 
-        it('should add requiredCodicils error if executorsNamed is empty and codicilPresent is true', () => {
-            ctx.codicilPresent = true;
-            ctx.executorsNamedChecked = false;
+        it('should add required error if executorsNamed has an invalid value', () => {
+            ctx.codicilPresent = false;
+            ctx.executorsNamed = 'invalidValue';
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
             expect(errors).to.deep.equal([
                 {
                     field: 'executorsNamed',
                     href: '#executorsNamed',
-                    msg: content.errors.executorsNamed.requiredCodicils
+                    msg: content.errors.executorsNamed.required
                 }
             ]);
         });
 
-        it('should add required error if executorsNamed is empty and codicilPresent is false', () => {
-            ctx.codicilPresent = false;
-            ctx.executorsNamedChecked = false;
+        it('should add required error if executorsNamed has an invalid value and codicilPresent is true', () => {
+            ctx.codicilPresent = true;
+            ctx.executorsNamed = 'invalidValue';
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
             expect(errors).to.deep.equal([
                 {
@@ -176,7 +176,6 @@ describe('ExecutorsNamed', () => {
 
         it('should add invalid error if list length is less than 1', () => {
             ctx.executorsNamed = 'optionYes';
-            ctx.executorsNamedChecked = 'true';
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
             expect(errors).to.deep.equal([
                 {
@@ -189,7 +188,19 @@ describe('ExecutorsNamed', () => {
 
         it('should add invalid error if list length is greater than 20', () => {
             ctx.executorsNamed = 'optionYes';
-            ctx.executorsNamedChecked = 'true';
+            ctx.list = new Array(21).fill({});
+            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
+            expect(errors).to.deep.equal([
+                {
+                    field: 'executorsNamed',
+                    href: '#executorsNamed',
+                    msg: content.errors.executorsNamed.invalid
+                }
+            ]);
+        });
+
+        it('should add invalid error if list length is greater than 20 and executorsNamed is optionNo', () => {
+            ctx.executorsNamed = 'optionNo';
             ctx.list = new Array(21).fill({});
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
             expect(errors).to.deep.equal([
@@ -205,6 +216,7 @@ describe('ExecutorsNamed', () => {
             ctx.executorsNamed = 'optionYes';
             ctx.list = [{fullName: 'Executor 1'}, {fullName: 'Executor 2'}];
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
+            expect(errors).to.deep.equal([]);
             expect(ctx.executorName).to.deep.equal(['Executor 1', 'Executor 2']);
         });
 
@@ -213,6 +225,40 @@ describe('ExecutorsNamed', () => {
             ctx.list = [{fullName: 'Executor 1'}, {fullName: 'Executor 2'}];
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
             expect(ctx.executorsNumber).to.equal(2);
+        });
+    });
+
+    describe('ExecutorsNamed validate', () => {
+        it('should return required error if executorsNamed is blank and codicilPresent is false', () => {
+            const ctx = {
+                executorsNamed: '',
+                codicilPresent: false
+            };
+            const [isValid, errors] = ExecutorsNamed.validate(ctx, {}, 'en');
+            expect(isValid).to.equal(false);
+            expect(errors).to.deep.equal([
+                {
+                    field: 'executorsNamed',
+                    href: '#executorsNamed',
+                    msg: content.errors.executorsNamed.required
+                }
+            ]);
+        });
+
+        it('should return requiredCodicils error if executorsNamed is blank and codicilPresent is true', () => {
+            const ctx = {
+                executorsNamed: '',
+                codicilPresent: true
+            };
+            const [isValid, errors] = ExecutorsNamed.validate(ctx, {}, 'en');
+            expect(isValid).to.equal(false);
+            expect(errors).to.deep.equal([
+                {
+                    field: 'executorsNamed',
+                    href: '#executorsNamed',
+                    msg: content.errors.executorsNamed.requiredCodicils
+                }
+            ]);
         });
     });
 });

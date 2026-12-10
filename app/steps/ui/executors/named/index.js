@@ -17,6 +17,11 @@ class ExecutorsNamed extends ValidationStep {
         let ctx = super.getContextData(req);
         ctx = this.createExecutorList(ctx, req.session.form);
         this.setCodicilFlagInCtx(ctx, req.session.form);
+        const isExecutorsNamedSubmission = req.method === 'POST' && req.path === ExecutorsNamed.getUrl();
+        const executorsNamedSubmitted = Object.prototype.hasOwnProperty.call(req.body || {}, 'executorsNamed');
+        if (isExecutorsNamedSubmission && !executorsNamedSubmitted) {
+            delete ctx.executorsNamed;
+        }
         return ctx;
     }
 
@@ -27,6 +32,20 @@ class ExecutorsNamed extends ValidationStep {
     handleGet(ctx) {
         ctx.executorsNamed = '';
         return [ctx];
+    }
+
+    validate(ctx, formdata, language) {
+        const [isValid, errors] = super.validate(ctx, formdata, language);
+        if (!isValid && ctx.codicilPresent && typeof ctx.executorsNamed === 'undefined') {
+            const requiredCodicilsError = FieldError('executorsNamed', 'requiredCodicils', this.resourcePath,
+                this.generateContent({}, {}, language), language);
+            errors.forEach(error => {
+                if (error.field === 'executorsNamed') {
+                    error.msg = requiredCodicilsError.msg;
+                }
+            });
+        }
+        return [isValid, errors];
     }
 
     createExecutorList(ctx, formdata) {
@@ -64,12 +83,9 @@ class ExecutorsNamed extends ValidationStep {
 
     handlePost(ctx, errors, formdata, session) {
         const isSaveAndClose = typeof get(ctx, 'isSaveAndClose') !== 'undefined' && get(ctx, 'isSaveAndClose') === 'true';
+        const hasValidExecutorsNamedAnswer = ctx.executorsNamed === 'optionYes' || ctx.executorsNamed === 'optionNo';
         if (!isSaveAndClose) {
-            const executorsNamedChecked = ctx.executorsNamedChecked === 'true';
-            if (executorsNamedChecked === false && ctx.codicilPresent) {
-                errors.push(FieldError('executorsNamed', 'requiredCodicils', this.resourcePath,
-                    this.generateContent({}, {}, session.language), session.language));
-            } else if (executorsNamedChecked === false) {
+            if (!hasValidExecutorsNamedAnswer) {
                 errors.push(FieldError('executorsNamed', 'required', this.resourcePath,
                     this.generateContent({}, {}, session.language), session.language));
             } else if (ctx.list.length < 1 || ctx.list.length > 20) {

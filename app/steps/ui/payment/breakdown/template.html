@@ -2,6 +2,7 @@
 
 {% from "govuk/components/table/macro.njk" import govukTable %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
 
 {% set tableRows = [] %}
 {% set tableRows = (tableRows.push([
@@ -35,6 +36,17 @@
         rows: tableRows
     }) }}
     <div class="govuk-form-group">
+        {{ govukCheckboxes({
+            idPrefix: "bypass",
+            name: "bypass[]",
+            items: [
+                {
+                    value: "initiated",
+                    text: "do you want to bypass the initiated payment protection?",
+                    checked: false
+                }
+            ]
+        }) }}
       {% if fields.total.value > 0 %}
         {{ govukButton({
             text: common.payAndSubmitApplication | safe,

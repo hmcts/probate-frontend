@@ -1,13 +1,13 @@
 {
-  "title": "Did any of these siblings have surviving children when the deceased died?",
-  "question": "Did any of these siblings have surviving children when {deceasedName} died?",
-  "paragraph1": "They would be {deceasedName}&rsquo;s nieces and nephews.",
+  "title": "Did any of these siblings have surviving children, grandchildren or great-grandchildren when the deceased died?",
+  "question": "Did any of these siblings have surviving children, grandchildren or great-grandchildren when {deceasedName} died?",
+  "paragraph1": "They would be the children, grandchildren or great-grandchildren of {deceasedName}&rsquo;s siblings.",
   "optionYes": "Yes",
   "optionNo": "No",
 
   "errors": {
     "anySurvivingWholeNiecesAndWholeNephews": {
-      "required": "Select &lsquo;Yes&rsquo; if there are surviving children"
+      "required": "Select &lsquo;Yes&rsquo; if there are surviving children, grandchildren or great-grandchildren"
     }
   }
 }

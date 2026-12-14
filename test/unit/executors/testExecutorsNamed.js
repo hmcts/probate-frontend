@@ -148,32 +148,6 @@ describe('ExecutorsNamed', () => {
             session = {language: 'en'};
         });
 
-        it('should add required error if executorsNamed has an invalid value', () => {
-            ctx.codicilPresent = false;
-            ctx.executorsNamed = 'invalidValue';
-            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
-            expect(errors).to.deep.equal([
-                {
-                    field: 'executorsNamed',
-                    href: '#executorsNamed',
-                    msg: content.errors.executorsNamed.required
-                }
-            ]);
-        });
-
-        it('should add required error if executorsNamed has an invalid value and codicilPresent is true', () => {
-            ctx.codicilPresent = true;
-            ctx.executorsNamed = 'invalidValue';
-            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
-            expect(errors).to.deep.equal([
-                {
-                    field: 'executorsNamed',
-                    href: '#executorsNamed',
-                    msg: content.errors.executorsNamed.required
-                }
-            ]);
-        });
-
         it('should add invalid error if list length is less than 1', () => {
             ctx.executorsNamed = 'optionYes';
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
@@ -181,7 +155,7 @@ describe('ExecutorsNamed', () => {
                 {
                     field: 'executorsNamed',
                     href: '#executorsNamed',
-                    msg: content.errors.executorsNamed.invalid
+                    msg: content.errors.executorsNamed.invalidExecutorCount
                 }
             ]);
         });
@@ -194,7 +168,7 @@ describe('ExecutorsNamed', () => {
                 {
                     field: 'executorsNamed',
                     href: '#executorsNamed',
-                    msg: content.errors.executorsNamed.invalid
+                    msg: content.errors.executorsNamed.invalidExecutorCount
                 }
             ]);
         });
@@ -207,7 +181,7 @@ describe('ExecutorsNamed', () => {
                 {
                     field: 'executorsNamed',
                     href: '#executorsNamed',
-                    msg: content.errors.executorsNamed.invalid
+                    msg: content.errors.executorsNamed.invalidExecutorCount
                 }
             ]);
         });
@@ -257,6 +231,22 @@ describe('ExecutorsNamed', () => {
                     field: 'executorsNamed',
                     href: '#executorsNamed',
                     msg: content.errors.executorsNamed.requiredCodicils
+                }
+            ]);
+        });
+
+        it('should return invalid error if executorsNamed has an invalid non-empty value', () => {
+            const ctx = {
+                executorsNamed: 'invalidValue',
+                codicilPresent: true
+            };
+            const [isValid, errors] = ExecutorsNamed.validate(ctx, {}, 'en');
+            expect(isValid).to.equal(false);
+            expect(errors).to.deep.equal([
+                {
+                    field: 'executorsNamed',
+                    href: '#executorsNamed',
+                    msg: content.errors.executorsNamed.invalid
                 }
             ]);
         });

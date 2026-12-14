@@ -83,13 +83,9 @@ class ExecutorsNamed extends ValidationStep {
 
     handlePost(ctx, errors, formdata, session) {
         const isSaveAndClose = typeof get(ctx, 'isSaveAndClose') !== 'undefined' && get(ctx, 'isSaveAndClose') === 'true';
-        const hasValidExecutorsNamedAnswer = ctx.executorsNamed === 'optionYes' || ctx.executorsNamed === 'optionNo';
         if (!isSaveAndClose) {
-            if (!hasValidExecutorsNamedAnswer) {
-                errors.push(FieldError('executorsNamed', 'required', this.resourcePath,
-                    this.generateContent({}, {}, session.language), session.language));
-            } else if (ctx.list.length < 1 || ctx.list.length > 20) {
-                errors.push(FieldError('executorsNamed', 'invalid', this.resourcePath,
+            if (ctx.list.length < 1 || ctx.list.length > 20) {
+                errors.push(FieldError('executorsNamed', 'invalidExecutorCount', this.resourcePath,
                     this.generateContent({}, {}, session.language), session.language));
             }
         }

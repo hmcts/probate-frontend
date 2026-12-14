@@ -2,7 +2,15 @@
   "$schema": "http://json-schema.org/draft-07/schema",
   "$id": "executors-named",
   "type": "object",
-  "properties": {},
+  "properties": {
+    "executorsNamed": {
+      "type": "string",
+      "enum": [
+        "optionYes",
+        "optionNo"
+      ]
+    }
+  },
   "required": [
     "executorsNamed"
   ]

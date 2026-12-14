@@ -8735,13 +8735,13 @@ __metadata:
   linkType: hard
 
 "import-in-the-middle@npm:^3.6.0":
-  version: 3.7.1
-  resolution: "import-in-the-middle@npm:3.7.1"
+  version: 3.7.2
+  resolution: "import-in-the-middle@npm:3.7.2"
   dependencies:
     cjs-module-lexer: "npm:^2.2.0"
     es-module-lexer: "npm:^3.0.4"
     module-details-from-path: "npm:^1.0.4"
-  checksum: 10/bd9460fc9cb412c4d21c3f9f288afce0d94eb196e3d185e9df172a13ea8ac47d2e34551e816760634b54e47ad6a2384d488b5c4156cb4749652e8ee4c2a4cc92
+  checksum: 10/1a09b07a6fb88e23b682800084fdfc244196f37f2a49154aa8993af041545aee0bb2ff6a7690eb8fd699a0f95814601c2b4e750721b302cbf3ce6b11303a6a73
   languageName: node
   linkType: hard
 

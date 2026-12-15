@@ -296,7 +296,9 @@ exports.init = function (isA11yTest = false, a11yTestSession = {}, ftValue) {
     app.use(config.services.idam.probate_oauth_callback_path, security.handleIdamOAuthCallback());
     // Invitation and co-applicant routes rely on invitation/PIN context, so they stay outside personal-IDAM ownership checks.
     app.get('/executors/invitation/:inviteId', inviteSecurity.verify());
+    app.get('/executors/intestacy-invitation/:inviteId', inviteSecurity.verifyIntestacy());
     app.use('/co-applicant-*', inviteSecurity.checkCoApplicant(useIDAM));
+    app.use('/intestacy-co-applicant-*', inviteSecurity.checkCoApplicant(useIDAM));
 
     // For IDAM-guarded routes, stale-session Security checks run before CSRF so posts from destroyed sessions reauthenticate via IDAM instead of EBADCSRFTOKEN.
     if (useIDAM === 'true') {

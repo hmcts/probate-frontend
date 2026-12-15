@@ -131,8 +131,6 @@ Alternatively, to run probate-frontend with the other services locally you will 
 Git hooks:
 
 We have git hooks that enforce rules for commit messages.
-Regular commits must start with a JIRA key (for example `DTSPB-1234: ...`).
-Git-generated merge commits (starting with `Merge `) are also accepted.
 
 These can be activated by running the following commands:
 ```

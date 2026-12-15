@@ -2480,7 +2480,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@playwright/test@npm:^1.65.2":
+"@playwright/test@npm:^1.66.0":
   version: 1.66.0
   resolution: "@playwright/test@npm:1.66.0"
   dependencies:
@@ -12328,9 +12328,9 @@ __metadata:
     "@launchdarkly/node-server-sdk": "npm:^9.17.3"
     "@pact-foundation/pact": "npm:^15.0.1"
     "@pact-foundation/pact-node": "npm:^10.18.0"
-    "@playwright/test": "npm:^1.65.2"
+    "@playwright/test": "npm:^1.66.0"
     "@stylistic/eslint-plugin": "npm:^5.10.0"
-    "@types/node": "npm:^24.19.4"
+    "@types/node": "npm:^24.19.5"
     "@wdio/cli": "npm:^10.2.0"
     ajv: "npm:^6.15.0"
     ajv-keywords: "npm:^3.5.2"

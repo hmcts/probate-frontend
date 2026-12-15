@@ -911,7 +911,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@es-joy/jsdoccomment@npm:^1.1.0, @es-joy/jsdoccomment@npm:~1.2.7":
+"@es-joy/jsdoccomment@npm:^1.1.0":
   version: 1.2.7
   resolution: "@es-joy/jsdoccomment@npm:1.2.7"
   dependencies:
@@ -921,6 +921,19 @@ __metadata:
     esquery: "npm:^1.7.0"
     jsdoc-type-pratt-parser: "npm:~9.5.1"
   checksum: 10/1a79820e62a51e0fe60908f80493b34bc796955bd6446881a22cc7444aa1e43b81e85a51390d9e74d695a44e91217e747e22dac9cf1fa103aee44986bc3eea60
+  languageName: node
+  linkType: hard
+
+"@es-joy/jsdoccomment@npm:~1.2.9":
+  version: 1.2.9
+  resolution: "@es-joy/jsdoccomment@npm:1.2.9"
+  dependencies:
+    "@types/estree": "npm:^1.0.11"
+    "@typescript-eslint/types": "npm:^8.74.0"
+    comment-parser: "npm:1.4.11"
+    esquery: "npm:^1.7.0"
+    jsdoc-type-pratt-parser: "npm:~9.5.1"
+  checksum: 10/25a2dd23ceffa3f8d341695b100755923d42bc45f8da85a22eadad7404663cc3cb2ad2b2ac8f35727a7377d477a3623032b2dcac392c4d6c59377d7363787648
   languageName: node
   linkType: hard
 
@@ -6866,11 +6879,11 @@ __metadata:
   linkType: hard
 
 "eslint-plugin-jsdoc@npm:^65.7.5":
-  version: 65.7.5
-  resolution: "eslint-plugin-jsdoc@npm:65.7.5"
+  version: 65.8.2
+  resolution: "eslint-plugin-jsdoc@npm:65.8.2"
   dependencies:
     "@es-joy/escodegen": "npm:^5.0.1"
-    "@es-joy/jsdoccomment": "npm:~1.2.7"
+    "@es-joy/jsdoccomment": "npm:~1.2.9"
     "@es-joy/resolve.exports": "npm:1.2.0"
     "@typescript-eslint/utils": "npm:^8.74.0"
     are-docs-informative: "npm:^0.1.1"
@@ -6891,7 +6904,7 @@ __metadata:
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10/a924064e4565496ff62d36a52649747643d3e827575f205e71143ca203c50d4e777ca70a41487efc1ea90be71259337c18ed404fe41818e6e08142d560280eae
+  checksum: 10/1bead286b0a6a05596f153ab4fa2855ed9fce5f4dc632cf582b9ef3eb03cc809be4f865136f48a5c28065ddbb645312703f7d568a5a49491ac653fcb69c3881d
   languageName: node
   linkType: hard
 
@@ -9711,13 +9724,13 @@ __metadata:
   linkType: hard
 
 "js-yaml@npm:^5.0.0":
-  version: 5.5.1
-  resolution: "js-yaml@npm:5.5.1"
+  version: 5.6.0
+  resolution: "js-yaml@npm:5.6.0"
   dependencies:
     argparse: "npm:^3.0.3"
   bin:
     js-yaml: bin/js-yaml.mjs
-  checksum: 10/8fda01150e575cc969d5243c17bbfcc09ed3b74e6460b81f76a31859e76ff9ff120641390d3f5ccf99d29816488345704d5884351f14c4259838fb4ae2ccca89
+  checksum: 10/0bbf8ba6010b3e9c0ab78ce13894487c5c8998d6ce3374e5e76d2d3a80f6f8cf994089eee57ba8646b266d093a0b09d0b6993538b3f0f08f8894c8c9b65319df
   languageName: node
   linkType: hard
 

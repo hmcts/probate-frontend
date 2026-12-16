@@ -6879,8 +6879,8 @@ __metadata:
   linkType: hard
 
 "eslint-plugin-jsdoc@npm:^65.7.5":
-  version: 65.8.2
-  resolution: "eslint-plugin-jsdoc@npm:65.8.2"
+  version: 65.8.3
+  resolution: "eslint-plugin-jsdoc@npm:65.8.3"
   dependencies:
     "@es-joy/escodegen": "npm:^5.0.1"
     "@es-joy/jsdoccomment": "npm:~1.2.9"
@@ -6904,7 +6904,7 @@ __metadata:
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10/1bead286b0a6a05596f153ab4fa2855ed9fce5f4dc632cf582b9ef3eb03cc809be4f865136f48a5c28065ddbb645312703f7d568a5a49491ac653fcb69c3881d
+  checksum: 10/cbe22e2689c1bf9d7e3a86ef41983d59ea59ca7922ff8bf812c4d3dfbd9335a092c207c05213881876e0491c7d651b59bf5e4f83ac1204b5d75ffb181e06d1e5
   languageName: node
   linkType: hard
 

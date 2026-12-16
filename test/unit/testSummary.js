@@ -215,7 +215,7 @@ describe('Summary', () => {
                 relationshipToDeceasedQuestion: 'What is your relationship to Dee Ceased?',
                 allHalfNiecesAndHalfNephewsOver18: 'Are all of these children 18 or older?',
                 allHalfSiblingsOver18: 'Are all of Dee Ceased&rsquo;s surviving half-siblings 18 or older?',
-                allWholeNiecesAndWholeNephewsOver18: 'Are all of these children 18 or older?',
+                allWholeNiecesAndWholeNephewsOver18: 'Are all of these nieces, nephews, children and grandchildren 18 or older?',
                 allWholeSiblingsOver18: 'Are all of Dee Ceased&rsquo;s surviving siblings 18 or older?',
                 anyOtherHalfSiblings: 'Did Dee Ceased have any other siblings who have one parent in common (half-siblings)?',
                 anyOtherWholeSiblings: 'Did Dee Ceased have any other siblings who have the same parents?',

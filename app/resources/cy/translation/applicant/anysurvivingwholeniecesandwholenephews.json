@@ -7,7 +7,7 @@
 
   "errors": {
     "anySurvivingWholeNiecesAndWholeNephews": {
-      "required": "Dewiswch &lsquo;Oedd&rsquo; os oes unrhyw blant, wyrion neu orwyrion sydd wedi goroesi"
+      "required": "Dewiswch &lsquo;Oedd&rsquo; os oes unrhyw blant sydd wedi goroesi"
     }
   }
 }

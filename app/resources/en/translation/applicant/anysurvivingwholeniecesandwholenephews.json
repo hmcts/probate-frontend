@@ -7,7 +7,7 @@
 
   "errors": {
     "anySurvivingWholeNiecesAndWholeNephews": {
-      "required": "Select &lsquo;Yes&rsquo; if there are surviving children, grandchildren or great-grandchildren"
+      "required": "Select &lsquo;Yes&rsquo; if there are surviving children"
     }
   }
 }

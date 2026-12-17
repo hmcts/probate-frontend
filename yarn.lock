@@ -4358,11 +4358,11 @@ __metadata:
   linkType: hard
 
 "brace-expansion@npm:^5.0.5":
-  version: 5.1.4
-  resolution: "brace-expansion@npm:5.1.4"
+  version: 5.1.5
+  resolution: "brace-expansion@npm:5.1.5"
   dependencies:
     balanced-match: "npm:^4.0.2"
-  checksum: 10/798bab75e7fa25ca995e00cdc950a764e30f6343e42fd6c635442735a66220c34d5f7876f1fd0c574b34f159817c4d7d0aace03f80cf586bcbe29bacfe92f3c7
+  checksum: 10/aaa6aaed3043b4b7aae0fc46ec694ce216c63b341677cb1555fe49c8983d2352dff544e537cb518b0636538959a785b5ffd06b06f437900fe77a7d85efe2e7ea
   languageName: node
   linkType: hard
 
@@ -7540,9 +7540,9 @@ __metadata:
   linkType: hard
 
 "flatted@npm:^3.4.2":
-  version: 3.4.4
-  resolution: "flatted@npm:3.4.4"
-  checksum: 10/5a6682ab87ed15e125419c61352c4bef26f310adceece03eae5f22c119d64ed47bfc0ee1948a77d0122559eaa86395ea06ef45b59bfe3db4fb13fb4cdff876de
+  version: 3.6.1
+  resolution: "flatted@npm:3.6.1"
+  checksum: 10/c3985a7dca7481b35533c2d76c78f21d2e79a5fa453b54af0511cd01bbf135adbc5a660952529fc5b4b18150cea8e3fd03124c6ba169c415d93780c7940d2a95
   languageName: node
   linkType: hard
 
@@ -8755,15 +8755,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"is-async-function@npm:2.1.0":
-  version: 2.1.0
-  resolution: "is-async-function@npm:2.1.0"
+"is-async-function@npm:2.1.1":
+  version: 2.1.1
+  resolution: "is-async-function@npm:2.1.1"
   dependencies:
+    async-function: "npm:^1.0.0"
     call-bound: "npm:^1.0.3"
     get-proto: "npm:^1.0.1"
     has-tostringtag: "npm:^1.0.2"
     safe-regex-test: "npm:^1.1.0"
-  checksum: 10/865f0e915b7d9aa5577327e7550bf77a4bb2b7bca497d32564e1d32dbe0ccb7eca1c9c56dd679b6dd2bd7feddb91574e773922276871a5958e53ae8473db4742
+  checksum: 10/7c2ac7efdf671e03265e74a043bcb1c0a32e226bc2a42dfc5ec8644667df668bbe14b91c08e6c1414f392f8cf86cd1d489b3af97756e2c7a49dd1ba63fd40ca6
   languageName: node
   linkType: hard
 
@@ -15097,17 +15098,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"undici@npm:7.30.1":
-  version: 7.30.1
-  resolution: "undici@npm:7.30.1"
-  checksum: 10/306a28e4c715652a0e2cd59bcc98cf8b6083b989151054fafaac27bdab6f2bc7e0f33f5847f72f5ba257971226372d04705e0e984b26b42a03271d5a35eb99b1
-  languageName: node
-  linkType: hard
-
 "undici@npm:8.14.1, undici@npm:^8.12.3, undici@npm:^8.4.1":
   version: 8.14.1
   resolution: "undici@npm:8.14.1"
   checksum: 10/1a45107ebb486f4ed6061952b16416c5c5a2f18f117a866af7e00fc1e4b6c2a18f20f1f19785c45bd6160ffa2ac63b52495eceb64f64528e1cb70982e704f513
+  languageName: node
+  linkType: hard
+
+"undici@npm:undici@7.30.5":
+  version: 7.30.5
+  resolution: "undici@npm:7.30.5"
+  checksum: 10/aadb277129a9ba7e1c9fa60caf8378b010fb157dbd30b4bf5ad4f4be86f2d65906b2734a3df455198085406de3ffdb85ba0dfa048825fcdfdb4317a425565d75
   languageName: node
   linkType: hard
 
@@ -15723,8 +15724,8 @@ __metadata:
   linkType: hard
 
 "ws@npm:^8.21.0, ws@npm:^8.23.0, ws@npm:^8.23.1":
-  version: 8.23.2
-  resolution: "ws@npm:8.23.2"
+  version: 8.23.3
+  resolution: "ws@npm:8.23.3"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -15733,7 +15734,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10/e18478a4d09a1d8a273dd28ee71919ac7385ca9868bd82a34d804d43717362664ea9f62031f1b4d2e7d02713f73e90b6a72bab74e896b8519a193a24bc3d1c5a
+  checksum: 10/04230b2a6f93ea0e24fe6b3fc111eb595fa63e968a664c2f6d0eb11da85bdcca88c32ccbd990c2a3b6333fb87829ffbbea1e2b53f718126792761f90930119e5
   languageName: node
   linkType: hard
 

@@ -83,7 +83,6 @@ rows: summaryListRows
             preventDoubleClick: true
         }) }}
     </div>
-<input type="hidden" id="executorsNamedChecked" name="executorsNamedChecked" value="false">
 <script nonce="{{ globals.nonce }}">
   document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('[data-executor-index]').forEach(function(removeLink) {
@@ -103,15 +102,6 @@ rows: summaryListRows
         form.submit();
       });
     });
-
-    var saveAndContinueButton = document.querySelector('.govuk-button[data-module="govuk-button"]');
-    if (saveAndContinueButton) {
-      saveAndContinueButton.addEventListener("click", function(e) {
-        var optionYes = document.querySelector('input[name="executorsNamed"][value="optionYes"]').checked;
-        var optionNo = document.querySelector('input[name="executorsNamed"][value="optionNo"]').checked;
-        document.getElementById('executorsNamedChecked').value = (optionYes || optionNo) ? "true" : "false";
-      });
-    }
   });
 </script>
 {% endblock %}

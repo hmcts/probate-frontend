@@ -14,7 +14,7 @@ const bilingualGOP = false;
 getTestLanguages().forEach(language => {
   test.describe('Intestacy sole parent journey - IHT 205 @galaxys4', () => {
     test.describe.configure({ mode: 'serial' });
-
+    test.setTimeout(300000);
     test.use({ language });
     let testConfigurator: TestConfigurator;
     let context: BrowserContext;

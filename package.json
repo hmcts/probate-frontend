@@ -283,7 +283,7 @@
     "serialize-javascript": "^7.0.5",
     "shelljs": ">=0.10.0",
     "socks": "^2.8.8",
-    "supertest@npm:^7.0.0": "7.1.0",
+    "supertest@npm:^7.0.0": "7.3.2",
     "tar": "^8.1.5",
     "tough-cookie": "^6.0.1",
     "tmp": "0.2.7",

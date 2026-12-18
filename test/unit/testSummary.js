@@ -222,7 +222,7 @@ describe('Summary', () => {
                 anyPredeceasedHalfSiblings: 'Did any of these half-siblings die before Dee Ceased?',
                 anyPredeceasedWholeSiblings: 'Did any of these siblings die before Dee Ceased?',
                 anySurvivingHalfNiecesAndHalfNephews: 'Did any of these half-siblings have surviving children when Dee Ceased died?',
-                anySurvivingWholeNiecesAndWholeNephews: 'Did any of these siblings have surviving children when Dee Ceased died?',
+                anySurvivingWholeNiecesAndWholeNephews: 'Did any of these siblings have surviving children, grandchildren or great-grandchildren when Dee Ceased died?',
                 sameParents: 'Do you have the same parents as Dee Ceased?',
                 assetsThreshold: 250000,
                 ihtTotalNetValue: 550000,

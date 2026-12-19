@@ -1662,10 +1662,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@isaacs/nonrecursive-glob-match@npm:^1.1.0":
-  version: 1.1.0
-  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.0"
-  checksum: 10/ef0e63803b1621f67242e0947bbc316998fc67aabe902be2b7139a818f5350ebfd3a878d535615862acbf6fb0d7de30fdc258c64b910d58c97c7a486dad40dfd
+"@isaacs/nonrecursive-glob-match@npm:^1.1.8":
+  version: 1.1.9
+  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.9"
+  checksum: 10/e1b9a02ee31c08e1ed8c2c0475d54ba86dff82f3039c6a75666f568210043c81772a43b1c6cb1872e167d79ba6c2f9158948ca2e1500e169bc800111d6fcd2f1
   languageName: node
   linkType: hard
 
@@ -1866,38 +1866,38 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@launchdarkly/eventsource@npm:0.2.7":
-  version: 0.2.7
-  resolution: "@launchdarkly/eventsource@npm:0.2.7"
-  checksum: 10/7bf001f42ec1992b67c6d9a3bdbba23e92bee48a88c63cd3b567a3f8a7c00d4dbf5a52b6711e34d11eba8fd9188045d93e11863ed1c0da1fbfd8bbf4496d4f23
+"@launchdarkly/eventsource@npm:0.2.8":
+  version: 0.2.8
+  resolution: "@launchdarkly/eventsource@npm:0.2.8"
+  checksum: 10/4336ae5026c30bb655942639d65b150d4cc9bf7d7ac2c6e87022e8d9a6f244b5e8dbb0ca015d96f13c0c4a850e2c729047a5af7cf57364bb2c816810e36e6223
   languageName: node
   linkType: hard
 
-"@launchdarkly/js-sdk-common@npm:2.33.0":
-  version: 2.33.0
-  resolution: "@launchdarkly/js-sdk-common@npm:2.33.0"
-  checksum: 10/2b698ad05970e219acb03b19dc14f732a9a42c314b538f24272d1fa2600d0e65ff448802cfb51bd83e60b613d077dfe5fe991217dcc035ad040dd2c30673ddfc
+"@launchdarkly/js-sdk-common@npm:2.34.0":
+  version: 2.34.0
+  resolution: "@launchdarkly/js-sdk-common@npm:2.34.0"
+  checksum: 10/d715888117cc78475aa47905be33e03f37d0b7181b417e3a2c1f8489d98c0d8cbfb3e106c3b32f4bcc1bed0ea49e3563bb0f80669a777d1eb98729b95349fd22
   languageName: node
   linkType: hard
 
-"@launchdarkly/js-server-sdk-common@npm:2.27.1":
-  version: 2.27.1
-  resolution: "@launchdarkly/js-server-sdk-common@npm:2.27.1"
+"@launchdarkly/js-server-sdk-common@npm:2.28.0":
+  version: 2.28.0
+  resolution: "@launchdarkly/js-server-sdk-common@npm:2.28.0"
   dependencies:
-    "@launchdarkly/js-sdk-common": "npm:2.33.0"
+    "@launchdarkly/js-sdk-common": "npm:2.34.0"
     semver: "npm:7.5.4"
-  checksum: 10/2742cc3b11eefa4ac94a0616726d07d136ce705009a403fab8ad22045366803f8cbbe395988617b714fd426da3cf941b41728ee7fdd2a90fa4c1727d39145dab
+  checksum: 10/d0367480084f0ba7670663923f90c2b82f85704ee754ebaf6ca834c7ff10b427eed0302f3fd066d8e13182a5784750699601de5c096e5dcc115d75ffab330d4d
   languageName: node
   linkType: hard
 
 "@launchdarkly/node-server-sdk@npm:^9.17.3":
-  version: 9.17.3
-  resolution: "@launchdarkly/node-server-sdk@npm:9.17.3"
+  version: 9.18.0
+  resolution: "@launchdarkly/node-server-sdk@npm:9.18.0"
   dependencies:
-    "@launchdarkly/eventsource": "npm:0.2.7"
-    "@launchdarkly/js-server-sdk-common": "npm:2.27.1"
+    "@launchdarkly/eventsource": "npm:0.2.8"
+    "@launchdarkly/js-server-sdk-common": "npm:2.28.0"
     https-proxy-agent: "npm:^7.0.6"
-  checksum: 10/b50e83d6ab55583e678ff71352a379b97dfb741ffbd509bd135944cff7e0c4803e74b4fc388d3223b17d93d65407bee785046fa46ce302a48524f3c876da6a74
+  checksum: 10/a7a3fce8bd0506ea62afb6d1133f8895984215cb9d3ff724a9fa373ea489cbd631332807646132563eb3d434a682ae8392ce7de970833403936f4bdc68e81989
   languageName: node
   linkType: hard
 
@@ -2013,13 +2013,13 @@ __metadata:
   linkType: hard
 
 "@opentelemetry/core@npm:^3.1.0":
-  version: 3.1.2
-  resolution: "@opentelemetry/core@npm:3.1.2"
+  version: 3.2.0
+  resolution: "@opentelemetry/core@npm:3.2.0"
   dependencies:
     "@opentelemetry/semantic-conventions": "npm:^1.29.0"
   peerDependencies:
     "@opentelemetry/api": ">=1.10.0 <1.11.0"
-  checksum: 10/60cb7779ad97583f374730b8c58785ad79177466fdef238e0be61035826d92fe4dc83abde8d8ea989f3d72cbe8cd27fd507805314db5f3067701073260e3f873
+  checksum: 10/db6b514f6a6dffe8ed8395221bac87363dca37891bd18b7d63dd0687fcb5570c122db47ca016caaa5edde7c6314f767b3a30c4d50beb3254675d137dda732691
   languageName: node
   linkType: hard
 
@@ -4358,11 +4358,11 @@ __metadata:
   linkType: hard
 
 "brace-expansion@npm:^5.0.5":
-  version: 5.1.5
-  resolution: "brace-expansion@npm:5.1.5"
+  version: 5.1.6
+  resolution: "brace-expansion@npm:5.1.6"
   dependencies:
     balanced-match: "npm:^4.0.2"
-  checksum: 10/aaa6aaed3043b4b7aae0fc46ec694ce216c63b341677cb1555fe49c8983d2352dff544e537cb518b0636538959a785b5ffd06b06f437900fe77a7d85efe2e7ea
+  checksum: 10/866be7cd4fb312524ff1da81d618c05c69b71c91971482584e9957a9c6b935c1426e68aba845e486b61654122ed8e4284eb8783c9623355840c8d506049997d6
   languageName: node
   linkType: hard
 
@@ -8530,11 +8530,11 @@ __metadata:
   linkType: hard
 
 "image-size@npm:^2.1.0":
-  version: 2.3.0
-  resolution: "image-size@npm:2.3.0"
+  version: 2.4.0
+  resolution: "image-size@npm:2.4.0"
   bin:
     image-size: bin/image-size.js
-  checksum: 10/3f480aa8fec5f0f8cbddf8878b7bf49576220521cd8b8af223fa1be90f9bf9fb852a2c45eeb4f0cbad6ea6d85840661b3563bf5eeadadcfcf05b27e34f418518
+  checksum: 10/4e69c3d7f0fca8cae31a56668575609ae768005fa5edbfcfc42acf88458014eff50d12f1d78fb61f56b2874919b1fc86700efedc93507124662fe1df8e7447ee
   languageName: node
   linkType: hard
 
@@ -10641,12 +10641,12 @@ __metadata:
   linkType: hard
 
 "minimatch@npm:^11.0.1":
-  version: 11.0.13
-  resolution: "minimatch@npm:11.0.13"
+  version: 11.0.18
+  resolution: "minimatch@npm:11.0.18"
   dependencies:
-    "@isaacs/nonrecursive-glob-match": "npm:^1.1.0"
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.8"
     brace-expansion: "npm:^5.0.12"
-  checksum: 10/346d13e4cfe73ea23a0f4a83923ed43e1c9e7cf2e64fa5c1d39fc95626a8cbf95735bc95fab6d40c19f047701224b7070317518ef972edd0e617ad2439618bd4
+  checksum: 10/230ca88c97ea80d26d3f5567211664a327309ad898dfd7f1cf7268fbdd292ebd2c14e0373c78766fafcea2b1e1ddce9ec685c8d25a5204a383a0356183373044
   languageName: node
   linkType: hard
 
@@ -12687,13 +12687,13 @@ __metadata:
   linkType: hard
 
 "randomstring@npm:^1.3.2":
-  version: 1.3.2
-  resolution: "randomstring@npm:1.3.2"
+  version: 1.3.4
+  resolution: "randomstring@npm:1.3.4"
   dependencies:
     randombytes: "npm:2.1.0"
   bin:
     randomstring: bin/randomstring
-  checksum: 10/03c1a1095ee01931b5ebf333de1ae4d53c7be88e34ef6c09bbc48d46abbf78d0ec271ddf9b59b08678ee7a48c38d1f5c14cc8a1535c599f5b0ec6964ec7f4e45
+  checksum: 10/8dcbc24f22706ab8a6082d10cde4a389145cb02acf204c642e2481704639e4113ca690869c941b093388b3ae6b214fe049735dbfa794bcd159ed64849534b2ea
   languageName: node
   linkType: hard
 

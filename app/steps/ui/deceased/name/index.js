@@ -1,8 +1,7 @@
 'use strict';
 
 const ValidationStep = require('app/core/steps/ValidationStep');
-const validator = require("validator");
-const config = require("config");
+const ContainsUrl = require('app/utils/ContainsUrl');
 const FieldError = require("../../../../components/error");
 
 class DeceasedName extends ValidationStep {
@@ -12,29 +11,27 @@ class DeceasedName extends ValidationStep {
     }
 
     handlePost(ctx, errors, formdata, session) {
+        const content = this.generateContent({}, {}, session.language);
+        const addError = (field, type) =>
+            errors.push(FieldError(field, type, this.resourcePath, content, session.language));
 
-        if (ctx.firstName && ctx.firstName.length < 2) {
-            errors.push(FieldError('firstName', 'minLength', this.resourcePath, this.generateContent({}, {}, session.language), session.language));
-        } else if (ctx.firstName && ctx.firstName.length > 100) {
-            errors.push(FieldError('firstName', 'maxLength', this.resourcePath, this.generateContent({}, {}, session.language), session.language));
-        }
-
-        if (ctx.lastName && ctx.lastName.length < 2) {
-            errors.push(FieldError('lastName', 'minLength', this.resourcePath, this.generateContent({}, {}, session.language), session.language));
-        } else if (ctx.lastName && ctx.lastName.length > 100) {
-            errors.push(FieldError('lastName', 'maxLength', this.resourcePath, this.generateContent({}, {}, session.language), session.language));
-        }
         ['firstName', 'lastName'].forEach((field) => {
-              if (ctx[field] && validator.isURL(ctx[field], config.validUrl.options)) {
-                  errors.push(FieldError(
-                      field,
-                      'invalid',
-                      this.resourcePath,
-                      this.generateContent({}, {}, session.language),
-                      session.language
-                  ));
-              }
-          });
+            const value = ctx[field];
+            if (!value) {
+                return;
+            }
+
+            if (value.length < 2) {
+                addError(field, 'minLength');
+            } else if (value.length > 100) {
+                addError(field, 'maxLength');
+            }
+
+            if (ContainsUrl(value)) {
+                addError(field, 'invalid');
+            }
+        });
+
         return [ctx, errors];
     }
 

@@ -83,6 +83,24 @@ describe('ExecutorsNames', () => {
             ]);
             done();
         });
+
+        it('should return the split executorName errors correctly', (done) => {
+            let ctx = {executorName: 'please access http://executorName thanks'};
+            let errors = [];
+            [ctx, errors] = ExecutorsNames.handlePost(ctx, errors, {}, {language: 'en'});
+            expect(ctx).to.deep.equal({
+                executorName: 'please access http://executorName thanks',
+                list: []
+            });
+            expect(errors).to.deep.equal([
+                {
+                    field: 'executorName',
+                    href: '#executorName',
+                    msg: content.errors.executorName.invalid
+                }
+            ]);
+            done();
+        });
     });
     describe('action', () => {
         it('should delete applicantCurrentName and executorName from ctx', () => {

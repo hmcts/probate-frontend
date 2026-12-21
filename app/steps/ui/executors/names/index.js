@@ -1,8 +1,7 @@
 'use strict';
 
 const ValidationStep = require('app/core/steps/ValidationStep');
-const validator = require('validator');
-const config = require('config');
+const ContainsUrl = require('app/utils/ContainsUrl');
 const FormatName = require('app/utils/FormatName');
 const WillWrapper = require('../../../../wrappers/Will');
 const FieldError = require("../../../../components/error");
@@ -39,7 +38,7 @@ class ExecutorsNames extends ValidationStep {
         if (!ctx.list) {
             ctx.list = [];
         }
-        if (ctx.executorName && validator.isURL(ctx.executorName, config.validUrl.options)) {
+        if (ctx.executorName && ContainsUrl(ctx.executorName)) {
             errors.push(FieldError('executorName', 'invalid', this.resourcePath, this.generateContent({}, {}, session.language), session.language));
             return [ctx, errors];
         }

@@ -5,7 +5,7 @@
   "highCourtHeader": "Yn yr Uchel Lys Barn",
   "familyDivisionHeader": "Yr Adran Deulu",
   "probateHeader": "(Profiant)",
-  "intestacyHeader": "(Pan nad oes ewyllys)",
+  "intestacyHeader": "(Llythyrau gweinyddu)",
   "legalStatementHeader": "Datganiad Cyfreithiol",
   "legalStatementApplicant": "Rwyf i, {applicantName} o {applicantAddress}, yn gwneud y datganiad canlynol:",
   "legalStatementApplicant-multipleApplicants": "Rydym ni, {detailsOfApplicants}, yn gwneud y datganiad canlynol:",
@@ -103,9 +103,10 @@
   "warning": "Rhybudd",
   "saveThisPage": "Arbed y dudalen hon",
   "peopleApplyingHeader": "Pobl yn gwneud cais am brofiant",
-  "intestacyPersonApplying": "Yr wyf i, {applicantName} {relationshipToDeceased} {deceasedName}, yn gwneud cais am brofiant.",
-  "intestacyPeopleApplying": "Mae {applicantName}, {relationshipToDeceased} i {deceasedName}, yn gwneud cais am brofiant.",
-  "intestacyFurtherPeopleApplying": "Mae {applicantName}, {relationshipToDeceased} i {deceasedName}, hefyd yn gwneud cais am brofiant.",
+  "peopleApplyingHeaderIntestacy": "Pobl yn gwneud cais am lythyrau gweinyddu",
+  "intestacyPersonApplying": "Yr wyf i, {applicantName} {relationshipToDeceased} {deceasedName}, yn gwneud cais am llythyrau gweinyddu.",
+  "intestacyPeopleApplying": "Mae {applicantName}, {relationshipToDeceased} i {deceasedName}, yn gwneud cais am llythyrau gweinyddu.",
+  "intestacyFurtherPeopleApplying": "Mae {applicantName}, {relationshipToDeceased} i {deceasedName}, hefyd yn gwneud cais am llythyrau gweinyddu.",
   "errors": {
     "declarationCheckbox": {
       "required": "Ticiwch y blwch i gytuno i&rsquo;r datganiad"

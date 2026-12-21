@@ -67,6 +67,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased has assets overseas and the total net value is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -142,7 +144,9 @@ describe('declaration, intestacy', () => {
                 'intestacyPeopleApplying',
                 'intestacyFurtherPeopleApplying',
                 'intestacyDeceasedNotMarriedChildApplyingHasSiblingsIsAdopted',
-                'intestacyDeceasedMarriedSpouseRenouncingText'
+                'intestacyDeceasedMarriedSpouseRenouncingText',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.iht.assetsOutside = 'optionYes';
             sessionData.iht.grossValueField = '300000.10';
@@ -170,6 +174,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was divorced, the applicant is the child, has siblings and is adopted', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -246,7 +252,9 @@ describe('declaration, intestacy', () => {
                 'intestacyPeopleApplying',
                 'intestacyFurtherPeopleApplying',
                 'intestacyDeceasedNotMarriedChildApplyingHasSiblingsIsAdopted',
-                'intestacyDeceasedMarriedSpouseRenouncingText'
+                'intestacyDeceasedMarriedSpouseRenouncingText',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased.maritalStatus = 'optionDivorced';
             sessionData.deceased.anyOtherChildren = 'optionYes';
@@ -264,6 +272,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was divorced, the applicant is the child, has siblings and is not adopted', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -341,7 +351,9 @@ describe('declaration, intestacy', () => {
                 'intestacyFurtherPeopleApplying',
                 'intestacyDeceasedNotMarriedChildApplyingHasSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingText',
-                'intestacyDeceasedNotMarriedChildApplyingHasSiblingsIsNotAdopted'
+                'intestacyDeceasedNotMarriedChildApplyingHasSiblingsIsNotAdopted',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased.maritalStatus = 'optionDivorced';
             sessionData.deceased.anyOtherChildren = 'optionYes';
@@ -359,6 +371,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was divorced, the applicant is the child, has no siblings and is adopted', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -437,7 +451,8 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedNotMarriedChildApplyingHasSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingText',
                 'intestacyDeceasedNotMarriedChildApplyingHasNoSiblingsIsAdopted',
-                'intestacyDeceasedMarriedSpouseRenouncingText'
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased.maritalStatus = 'optionDivorced';
             sessionData.deceased.anyOtherChildren = 'optionNo';
@@ -455,6 +470,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was divorced, the applicant is the child, has no siblings and is not adopted', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -531,7 +548,9 @@ describe('declaration, intestacy', () => {
                 'intestacyPersonApplying',
                 'intestacyPeopleApplying',
                 'intestacyFurtherPeopleApplying',
-                'intestacyDeceasedMarriedSpouseRenouncingText'
+                'intestacyDeceasedMarriedSpouseRenouncingText',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased.maritalStatus = 'optionDivorced';
             sessionData.deceased.anyOtherChildren = 'optionNo';
@@ -549,6 +568,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has siblings and is adopted, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -628,7 +649,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsAdopted',
-                'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsNotAdopted'
+                'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsNotAdopted',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased['dod-date'] = '2016-05-12';
             sessionData.deceased.maritalStatus = 'optionMarried';
@@ -647,6 +670,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has siblings and is not adopted, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -726,7 +751,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsAdopted',
-                'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsNotAdopted'
+                'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsNotAdopted',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased['dod-date'] = '2016-05-12';
             sessionData.deceased.maritalStatus = 'optionMarried';
@@ -745,6 +772,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has no siblings and is adopted, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -824,7 +853,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsAdopted',
-                'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsNotAdopted'
+                'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsNotAdopted',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased['dod-date'] = '2016-05-12';
             sessionData.deceased.maritalStatus = 'optionMarried';
@@ -843,6 +874,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has no siblings and is not adopted, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -922,7 +955,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsAdopted',
-                'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsNotAdopted'
+                'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsNotAdopted',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased['dod-date'] = '2016-05-12';
             sessionData.deceased.maritalStatus = 'optionMarried';
@@ -941,6 +976,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has siblings and is adopted, the estate is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1021,7 +1058,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsNotAdopted',
-                'intestacyDeceasedMarriedSpouseApplyingHadChildren'
+                'intestacyDeceasedMarriedSpouseApplyingHadChildren',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased.maritalStatus = 'optionMarried';
             sessionData.deceased.anyOtherChildren = 'optionYes';
@@ -1045,6 +1084,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has siblings and is not adopted, the estate is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1125,7 +1166,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsNotAdopted',
-                'intestacyDeceasedMarriedSpouseApplyingHadChildren'
+                'intestacyDeceasedMarriedSpouseApplyingHadChildren',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased.maritalStatus = 'optionMarried';
             sessionData.deceased.anyOtherChildren = 'optionYes';
@@ -1149,6 +1192,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has no siblings and is adopted, the estate is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1230,7 +1275,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseApplyingHadChildren',
                 'intestacyDeceasedChildren',
-                'intestacyDeceasedMarriedSpouseRenouncingText'
+                'intestacyDeceasedMarriedSpouseRenouncingText',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased.maritalStatus = 'optionMarried';
             sessionData.deceased.anyOtherChildren = 'optionNo';
@@ -1254,6 +1301,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, the applicant is the child, has no siblings and is not adopted, the estate is more than the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1335,7 +1384,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseApplyingHadChildren',
-                'intestacyDeceasedChildren'
+                'intestacyDeceasedChildren',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased.maritalStatus = 'optionMarried';
             sessionData.deceased.anyOtherChildren = 'optionNo';
@@ -1359,6 +1410,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, had no children, the applicant is the spouse', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1441,7 +1494,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateLessThanIhtThresholdHasNoSiblingsIsNotAdopted',
                 'intestacyDeceasedChildren',
                 'intestacyDeceasedMarriedSpouseApplyingHadNoChildrenOrEstateLessThanIhtThreshold',
-                'intestacyDeceasedMarriedSpouseApplyingHadChildren'
+                'intestacyDeceasedMarriedSpouseApplyingHadChildren',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased['dod-date'] = '2016-05-12';
             sessionData.deceased.maritalStatus = 'optionMarried';
@@ -1460,6 +1515,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, had children, the applicant is the spouse, the estate is less than or equal to the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1543,6 +1600,8 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseApplyingHadChildren',
                 'intestacyDeceasedMarriedSpouseApplyingHadNoChildrenOrEstateLessThanIhtThreshold',
                 'intestacyDeceasedChildren',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased['dod-date'] = '2016-05-12';
             sessionData.deceased.maritalStatus = 'optionMarried';
@@ -1561,6 +1620,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, had no children, the applicant is the spouse, the estate is more the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1643,6 +1704,8 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseApplyingHadChildren',
                 'intestacyDeceasedChildren',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased['dod-date'] = '2016-05-12';
             sessionData.deceased.maritalStatus = 'optionMarried';
@@ -1667,6 +1730,8 @@ describe('declaration, intestacy', () => {
         it('test right content loaded on the page when deceased was married, had children, the applicant is the spouse, the estate is more the IHT threshold', (done) => {
             const contentToExclude = [
                 'probateHeader',
+                'intestacyHeader',
+                'intestacyWillHeader',
                 'legalStatementDeceased',
                 'deceasedEstateLand',
                 'executorApplyingHeader',
@@ -1747,7 +1812,9 @@ describe('declaration, intestacy', () => {
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsAdopted',
                 'intestacyDeceasedMarriedSpouseRenouncingChildApplyingEstateMoreThanIhtThresholdHasNoSiblingsIsNotAdopted',
                 'intestacyDeceasedMarriedSpouseApplyingHadChildren',
-                'intestacyDeceasedChildren'
+                'intestacyDeceasedChildren',
+                'peopleApplyingHeader',
+                'peopleApplyingHeaderIntestacy'
             ];
             sessionData.deceased.maritalStatus = 'optionMarried';
             sessionData.applicant.anyChildren = 'optionYes';

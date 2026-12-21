@@ -69,7 +69,7 @@
 
                 {{ estate(content.cy, fields.legalStatement.value.cy, fields.showNetValueAssetsOutside.value, fields.exceptedEstate.value) }}
 
-                <h3 class="govuk-heading-s declaration-subheader">{{ content.cy.peopleApplyingHeader | safe }}</h3>
+                <h3 class="govuk-heading-s declaration-subheader">{{ content.cy.peopleApplyingHeaderIntestacy | safe }}</h3>
 
                 {% for applicant in fields.legalStatement.value.cy.executorsApplying %}
                   <p class="govuk-body declaration-item">{{ applicant.name | safe }}</p>
@@ -155,7 +155,7 @@
 
                 {{ estate(content.en, fields.legalStatement.value.en, fields.showNetValueAssetsOutside.value, fields.exceptedEstate.value) }}
 
-                <h3 class="govuk-heading-s declaration-subheader">{{ content.en.peopleApplyingHeader | safe }}</h3>
+                <h3 class="govuk-heading-s declaration-subheader">{{ content.en.peopleApplyingHeaderIntestacy | safe }}</h3>
 
                 {% for applicant in fields.legalStatement.value.en.executorsApplying %}
                   <p class="govuk-body declaration-item">{{ applicant.name | safe }}</p>

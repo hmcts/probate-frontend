@@ -260,7 +260,7 @@ class Declaration extends ValidationStep {
         const primaryApplicantSameParents = formdata.applicant.sameParents;
         if (hasMultipleApplicants) {
             return executorsApplying.map((executor, index) => {
-                return this.intestacyExecutorsApplyingText(
+                return this.intestacyApplicantsApplyingText(
                     {
                         hasMultipleApplicants,
                         content,
@@ -277,7 +277,7 @@ class Declaration extends ValidationStep {
                     });
             });
         } else if (mainApplicantName && !hasMultipleApplicants) {
-            return [this.intestacyExecutorsApplyingText({
+            return [this.intestacyApplicantsApplyingText({
                 deceasedName,
                 numberOfExecutorsApplying,
                 mainApplicantName,
@@ -326,7 +326,7 @@ class Declaration extends ValidationStep {
         return content;
     }
 
-    intestacyExecutorsApplyingText(props) {
+    intestacyApplicantsApplyingText(props) {
         const relationshipKey = this.getRelationshipKey(props.primaryApplicantRelationshipToDeceased, props.primaryApplicantSameParents);
         if (!props.hasMultipleApplicants && props.mainApplicantName) {
             return {

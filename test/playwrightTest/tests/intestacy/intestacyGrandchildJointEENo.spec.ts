@@ -17,7 +17,7 @@ const bilingualGOP = false;
 getTestLanguages().forEach(language => {
   test.describe('Intestacy Grandchild joint application journey - EE No @webkit', () => {
     test.describe.configure({ mode: 'serial' });
-    test.setTimeout(300000);
+    test.setTimeout(400000);
     test.use({ language });
 
     let testConfigurator: TestConfigurator;

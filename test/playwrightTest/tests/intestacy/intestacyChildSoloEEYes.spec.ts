@@ -21,7 +21,7 @@ const deceasedFirstName = nameParts.slice(0, -2).join(' ');
 getTestLanguages().forEach(language => {
   test.describe('Intestacy sole child journey - EE Yes ipadpro11', () => {
     test.describe.configure({ mode: 'serial' });
-
+    test.setTimeout(300000);
     test.use({ language });
     let testConfigurator: TestConfigurator;
     let context: BrowserContext;

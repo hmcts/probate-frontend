@@ -11,24 +11,24 @@ class DeceasedName extends ValidationStep {
     }
 
     handlePost(ctx, errors, formdata, session) {
-        const content = this.generateContent({}, {}, session.language);
-        const addError = (field, type) =>
-            errors.push(FieldError(field, type, this.resourcePath, content, session.language));
+        const pageContent = this.generateContent({}, {}, session.language);
+        const addPageError = (field, type) =>
+            errors.push(FieldError(field, type, this.resourcePath, pageContent, session.language));
 
         ['firstName', 'lastName'].forEach((field) => {
-            const value = ctx[field];
-            if (!value) {
+            const nameField = ctx[field];
+            if (!nameField) {
                 return;
             }
 
-            if (value.length < 2) {
-                addError(field, 'minLength');
-            } else if (value.length > 100) {
-                addError(field, 'maxLength');
+            if (nameField.length < 2) {
+                addPageError(field, 'minLength');
+            } else if (nameField.length > 100) {
+                addPageError(field, 'maxLength');
             }
 
-            if (ContainsUrl(value)) {
-                addError(field, 'invalid');
+            if (ContainsUrl(nameField)) {
+                addPageError(field, 'invalid');
             }
         });
 

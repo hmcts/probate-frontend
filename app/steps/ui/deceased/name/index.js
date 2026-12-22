@@ -1,7 +1,8 @@
 'use strict';
 
 const ValidationStep = require('app/core/steps/ValidationStep');
-const FieldError = require('../../../../components/error');
+const ContainsUrl = require('app/utils/ContainsUrl');
+const FieldError = require("../../../../components/error");
 
 class DeceasedName extends ValidationStep {
 
@@ -10,18 +11,27 @@ class DeceasedName extends ValidationStep {
     }
 
     handlePost(ctx, errors, formdata, session) {
+        const pageContent = this.generateContent({}, {}, session.language);
+        const addPageError = (field, type) =>
+            errors.push(FieldError(field, type, this.resourcePath, pageContent, session.language));
 
-        if (ctx.firstName && ctx.firstName.length < 2) {
-            errors.push(FieldError('firstName', 'minLength', this.resourcePath, this.generateContent({}, {}, session.language), session.language));
-        } else if (ctx.firstName && ctx.firstName.length > 100) {
-            errors.push(FieldError('firstName', 'maxLength', this.resourcePath, this.generateContent({}, {}, session.language), session.language));
-        }
+        ['firstName', 'lastName'].forEach((field) => {
+            const nameField = ctx[field];
+            if (!nameField) {
+                return;
+            }
 
-        if (ctx.lastName && ctx.lastName.length < 2) {
-            errors.push(FieldError('lastName', 'minLength', this.resourcePath, this.generateContent({}, {}, session.language), session.language));
-        } else if (ctx.lastName && ctx.lastName.length > 100) {
-            errors.push(FieldError('lastName', 'maxLength', this.resourcePath, this.generateContent({}, {}, session.language), session.language));
-        }
+            if (nameField.length < 2) {
+                addPageError(field, 'minLength');
+            } else if (nameField.length > 100) {
+                addPageError(field, 'maxLength');
+            }
+
+            if (ContainsUrl(nameField)) {
+                addPageError(field, 'invalid');
+            }
+        });
+
         return [ctx, errors];
     }
 

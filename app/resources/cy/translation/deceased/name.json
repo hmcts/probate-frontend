@@ -8,13 +8,13 @@
   "errors": {
     "firstName": {
       "required": "Rhowch yr enw cyntaf ac unrhyw enwau canol y sawl a fu farw",
-      "invalid": "Rhaid i’r enw cyntaf ond cynnwys llythrennau o a i z, a nodau arbenning fel cysylltnodau, bylchau a chollnodau",
+      "invalid": "Rhowch enw cyntaf dilys",
       "minLength": "Rhaid i’r enw cyntaf fod yn 2 o nodau neu fwy",
       "maxLength": "Rhaid i’r enw cyntaf fod yn 100 o nodau neu lai"
     },
     "lastName": {
       "required": "Nodwch enw olaf yr unigolyn sydd wedi marw",
-      "invalid": "Rhaid i’r cyfenw ond cynnwys llythrennau o a i z, a nodau arbennig fel cysylltnodau, bylchau a chollnodau",
+      "invalid": "Rhowch enw olaf dilys",
       "minLength": "Rhaid i’r cyfenw fod yn 2 o nodau neu fwy",
       "maxLength": "Rhaid i’r cyfenw fod yn 100 o nodau neu lai"
     }

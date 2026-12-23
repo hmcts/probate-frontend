@@ -178,7 +178,7 @@ class Security {
     _getIdamDetails(req, res, idamAccessToken) {
         const cachedIdamDetails = this.idamDetailsCache && req.session.regId && this.idamDetailsCache.get(req.session.regId);
         if (cachedIdamDetails) {
-            console.log('Using cache...');
+            req.log.debug('Using cached IDAM user details.');
             this._storeAuthenticatedUserInSession(req, cachedIdamDetails);
             return Promise.resolve(cachedIdamDetails);
         }
@@ -200,7 +200,7 @@ class Security {
                 req.log.debug('Extending session for active user.');
                 this._storeAuthenticatedUserInSession(req, idamDetails);
                 if (this.idamDetailsCache) {
-                    console.log('Setting cache...');
+                    req.log.debug('Caching IDAM user details.');
                     this.idamDetailsCache.set(req.session.regId, idamDetails);
                 }
                 return idamDetails;

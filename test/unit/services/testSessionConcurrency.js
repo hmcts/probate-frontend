@@ -20,6 +20,29 @@ describe('SessionConcurrency service', () => {
         };
     };
 
+    it('defaults mapping TTL to 28800 seconds when mappingTtl is null or undefined', () => {
+        expect(new SessionConcurrency({mappingTtl: null}).mappingTtlSeconds).to.equal(28800);
+        expect(new SessionConcurrency({mappingTtl: undefined}).mappingTtlSeconds).to.equal(28800);
+        expect(new SessionConcurrency({}).mappingTtlSeconds).to.equal(28800);
+    });
+
+    it('accepts valid positive integer mapping TTL values including numeric strings', () => {
+        expect(new SessionConcurrency({mappingTtl: 1}).mappingTtlSeconds).to.equal(1);
+        expect(new SessionConcurrency({mappingTtl: 3600}).mappingTtlSeconds).to.equal(3600);
+        expect(new SessionConcurrency({mappingTtl: '300'}).mappingTtlSeconds).to.equal(300);
+    });
+
+    it('throws for zero, negative, fractional, non-numeric and unsafe integer mapping TTL values', () => {
+        const errorMessage = 'Session ownership mapping TTL must be a positive integer.';
+
+        expect(() => new SessionConcurrency({mappingTtl: 0})).to.throw(errorMessage);
+        expect(() => new SessionConcurrency({mappingTtl: -1})).to.throw(errorMessage);
+        expect(() => new SessionConcurrency({mappingTtl: 1.5})).to.throw(errorMessage);
+        expect(() => new SessionConcurrency({mappingTtl: 'abc'})).to.throw(errorMessage);
+        expect(() => new SessionConcurrency({mappingTtl: Number.MAX_SAFE_INTEGER + 1})).to.throw(errorMessage);
+        expect(() => new SessionConcurrency({mappingTtl: String(Number.MAX_SAFE_INTEGER + 1)})).to.throw(errorMessage);
+    });
+
     it('makes callback activation authoritative before destroying the previous session', async () => {
         const newlyAuthenticatedSessionId = 'new-session-id';
         const state = {};

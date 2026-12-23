@@ -7,7 +7,14 @@ class SessionConcurrency {
     constructor(options = {}) {
         this.isSingleActiveSessionEnabled = options.singleActiveSessionEnabled === true || String(options.singleActiveSessionEnabled) === 'true';
         this.isRedisSessionStoreEnabled = options.redisEnabled === true || String(options.redisEnabled) === 'true';
-        this.mappingTtlSeconds = Number(options.mappingTtl) || 28800;
+        if (options.mappingTtl === null || options.mappingTtl === undefined) {
+            this.mappingTtlSeconds = 28800;
+        } else {
+            this.mappingTtlSeconds = Number(options.mappingTtl);
+            if (!Number.isSafeInteger(this.mappingTtlSeconds) || this.mappingTtlSeconds <= 0) {
+                throw new Error('Session ownership mapping TTL must be a positive integer.');
+            }
+        }
         this.redisKeyPrefix = REDIS_KEY_PREFIX;
     }
 

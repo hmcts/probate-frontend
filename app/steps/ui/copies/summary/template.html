@@ -26,8 +26,8 @@
                 items = [
                     {
                         question: fields.copies.assetsOverseasQuestion.value,
-                        answer: content.AssetsOverseas[fields.assets.assetsoverseas.value],
-                        visible: true
+                        answer: content.AssetsOverseas[fields.copies.assetsOutsideAnswer.value],
+                        visible: fields.copies.showAssetsOverseasOnCopiesSummary.value == "true"
                     }],
                 url = content.AssetsOverseas.url,
                 common = common,
@@ -38,7 +38,7 @@
                     {
                         question: content.CopiesOverseas.question,
                         answer: fields.copies.overseas.value,
-                        visible: fields.assets.assetsoverseas.value == "optionYes"
+                        visible: fields.copies.assetsOutsideAnswer.value == "optionYes"
                     }],
                 url = content.CopiesOverseas.url,
                 common = common,

@@ -39,6 +39,24 @@ describe('AssetsOutside', () => {
             expect(ctx.assetsoverseas).to.equal('optionYes');
             done();
         });
+
+        it('should preserve an existing legacy answer in the GET context', () => {
+            const req = {
+                method: 'GET',
+                session: {
+                    form: {
+                        iht: {assetsOutside: 'optionYes'},
+                        assets: {assetsoverseas: 'optionNo'},
+                        deceased: {firstName: 'John', lastName: 'Doe'}
+                    }
+                },
+                body: {}
+            };
+
+            const ctx = AssetsOverseas.getContextData(req);
+
+            expect(ctx.assetsoverseas).to.equal('optionNo');
+        });
     });
 
     describe('nextStepOptions()', () => {
@@ -79,6 +97,16 @@ describe('AssetsOutside', () => {
             expect(formdata.copies.overseas).to.equal(0);
             expect(formdata.assets.assetsoverseas).to.equal('optionNo');
             expect(formdata.iht.assetsOutside).to.equal('optionNo');
+        });
+
+        it('should persist the canonical answer and transitional mirror', () => {
+            const formdata = {};
+            const ctx = {assetsoverseas: 'optionYes'};
+
+            AssetsOverseas.action(ctx, formdata);
+
+            expect(formdata.iht.assetsOutside).to.equal('optionYes');
+            expect(formdata.assets.assetsoverseas).to.equal('optionYes');
         });
     });
 });

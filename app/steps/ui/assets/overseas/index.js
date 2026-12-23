@@ -13,9 +13,6 @@ class AssetsOverseas extends ValidationStep {
     getContextData(req) {
         const ctx = super.getContextData(req);
         const formdata = req.session.form;
-        if (req.method === 'GET') {
-            delete ctx.assetsoverseas;
-        }
         if (req.method === 'GET' && !ctx.assetsoverseas) {
             ctx.assetsoverseas = AssetsOutsideAnswerResolver.resolve(formdata);
         }
@@ -34,14 +31,18 @@ class AssetsOverseas extends ValidationStep {
     action(ctx, formdata) {
         super.action(ctx, formdata);
 
-        formdata.assets = formdata.assets || {};
-        formdata.assets.assetsoverseas = ctx.assetsoverseas;
         formdata.iht = formdata.iht || {};
         formdata.iht.assetsOutside = ctx.assetsoverseas;
 
         if (ctx.assetsoverseas !== 'optionYes' && formdata.copies) {
             formdata.copies.overseas = 0;
         }
+
+        if (formdata.assets) {
+            delete formdata.assets.assetsoverseas;
+        }
+        formdata.copies = formdata.copies || {};
+        formdata.copies.askedAssetsOverseasInCopies = true;
 
         delete ctx.deceasedName;
         return [ctx, formdata];

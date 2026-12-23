@@ -32,10 +32,12 @@ class AssetsOutside extends ValidationStep {
         super.action(ctx, formdata);
         delete ctx.deceasedName;
 
-        formdata.assets = formdata.assets || {};
-        formdata.assets.assetsoverseas = ctx.assetsOutside;
         formdata.iht = formdata.iht || {};
         formdata.iht.assetsOutside = ctx.assetsOutside;
+
+        if (formdata.assets) {
+            delete formdata.assets.assetsoverseas;
+        }
 
         if (ctx.assetsOutside === 'optionNo') {
             delete ctx.netValueAssetsOutsideField;

@@ -14,17 +14,11 @@ const {get} = require('lodash');
         }
 
         static resolve(formdata) {
-            const assetsAnswer = this.normalise(get(formdata, 'assets.assetsoverseas'));
-            if (assetsAnswer !== null) {
-                return assetsAnswer;
-            }
-
             const ihtAnswer = this.normalise(get(formdata, 'iht.assetsOutside'));
             if (ihtAnswer !== null) {
                 return ihtAnswer;
             }
-
-            return null;
+            return this.normalise(get(formdata, 'assets.assetsoverseas'));
         }
 
         static hasAssetsOutside(formdata) {

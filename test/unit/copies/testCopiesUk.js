@@ -44,6 +44,24 @@ describe('CopiesUk', () => {
             });
             done();
         });
+
+        it('should use the canonical answer when both answer fields are present', () => {
+            const req = {
+                session: {
+                    language: 'en',
+                    form: {
+                        iht: {assetsOutside: 'optionYes'},
+                        assets: {assetsoverseas: 'optionNo'}
+                    }
+                },
+                body: {}
+            };
+
+            const ctx = CopiesUk.getContextData(req);
+
+            expect(ctx.hasAssetsOutside).to.equal(true);
+            expect(ctx.missingAssetsOutside).to.equal(false);
+        });
     });
 
     describe('handleGet()', () => {
@@ -170,6 +188,17 @@ describe('CopiesUk', () => {
             let ctx = {};
             [ctx, formdata] = CopiesUk.action(ctx, formdata);
             expect(formdata).to.deep.equal({});
+        });
+
+        it('clears routing flags and resets overseas copies when there are no outside assets', () => {
+            const ctx = {hasAssetsOutside: false, missingAssetsOutside: true};
+            const formdata = {copies: {overseas: 2}};
+
+            CopiesUk.action(ctx, formdata);
+
+            expect(ctx).not.to.have.property('hasAssetsOutside');
+            expect(ctx).not.to.have.property('missingAssetsOutside');
+            expect(formdata.copies.overseas).to.equal(0);
         });
     });
 });

@@ -95,18 +95,23 @@ describe('AssetsOutside', () => {
             };
             [ctx, formdata] = AssetsOverseas.action(ctx, formdata);
             expect(formdata.copies.overseas).to.equal(0);
-            expect(formdata.assets.assetsoverseas).to.equal('optionNo');
             expect(formdata.iht.assetsOutside).to.equal('optionNo');
+            expect(formdata.assets).to.equal(undefined);
+            expect(formdata.copies.askedAssetsOverseasInCopies).to.equal(true);
         });
 
-        it('should persist the canonical answer and transitional mirror', () => {
-            const formdata = {};
+            it('should persist the canonical answer and clear legacy mirror', () => {
+                const formdata = {
+                    assets: {assetsoverseas: 'optionNo'}
+                };
             const ctx = {assetsoverseas: 'optionYes'};
 
             AssetsOverseas.action(ctx, formdata);
 
             expect(formdata.iht.assetsOutside).to.equal('optionYes');
-            expect(formdata.assets.assetsoverseas).to.equal('optionYes');
+                expect(formdata.assets).to.exist;
+                expect(formdata.assets.assetsoverseas).to.equal(undefined);
+                expect(formdata.copies.askedAssetsOverseasInCopies).to.equal(true);
         });
     });
 });

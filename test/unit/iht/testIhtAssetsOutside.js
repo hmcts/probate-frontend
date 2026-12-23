@@ -65,10 +65,10 @@ describe('AssetsOutside', () => {
                 netValueAssetsOutside: 0
             });
             expect(formdata.iht.assetsOutside).to.equal('optionNo');
-            expect(formdata.assets.assetsoverseas).to.equal('optionNo');
+            expect(formdata.assets).to.equal(undefined);
         });
 
-        it('persists the canonical answer and refreshes the compatibility mirror', () => {
+        it('persists the canonical answer and clears the compatibility mirror', () => {
             let formdata = {
                 assets: {assetsoverseas: 'optionNo'},
                 iht: {assetsOutside: 'optionNo'}
@@ -78,7 +78,8 @@ describe('AssetsOutside', () => {
             [ctx, formdata] = AssetsOutside.action(ctx, formdata);
 
             expect(formdata.iht.assetsOutside).to.equal('optionYes');
-            expect(formdata.assets.assetsoverseas).to.equal('optionYes');
+            expect(formdata.assets).to.exist;
+            expect(formdata.assets.assetsoverseas).to.equal(undefined);
         });
     });
 });

@@ -47,10 +47,11 @@ class CopiesUk extends ValidationStep {
     action(ctx, formdata) {
         super.action(ctx, formdata);
 
-        formdata.copies = formdata.copies || {};
-        formdata.copies.askedAssetsOverseasInCopies = !!ctx.missingAssetsOutside;
-
-        if (!ctx.hasAssetsOutside && formdata.copies) {
+        if (typeof ctx.missingAssetsOutside === 'boolean') {
+            formdata.copies = formdata.copies || {};
+            formdata.copies.askedAssetsOverseasInCopies = ctx.missingAssetsOutside;
+        }
+        if (ctx.hasAssetsOutside === false && formdata.copies) {
             formdata.copies.overseas = 0;
         }
         delete ctx.hasAssetsOutside;

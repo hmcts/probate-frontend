@@ -3,7 +3,7 @@
 const Step = require('app/core/steps/Step');
 const copiesSteps = ['CopiesUk', 'AssetsJEGG', 'CopiesJEGG', 'AssetsOverseas', 'CopiesOverseas'];
 const FormatName = require('app/utils/FormatName');
-const {unescape, forEach, get} = require('lodash');
+const {unescape, forEach} = require('lodash');
 const AssetsOutsideAnswerResolver = require('app/utils/AssetsOutsideAnswerResolver');
 const PaymentWrapper = require('app/wrappers/Payment');
 
@@ -71,7 +71,7 @@ class CopiesSummary extends Step {
 
         ctx.assetsOverseasQuestion = content.AssetsOverseas.question.replace('{deceasedName}', deceasedName);
         ctx.assetsOutsideAnswer = AssetsOutsideAnswerResolver.resolve(formdata);
-        ctx.showAssetsOverseasOnCopiesSummary = get(formdata, 'copies.askedAssetsOverseasInCopies', false);
+        ctx.showAssetsOverseasOnCopiesSummary = ctx.assetsOutsideAnswer !== null;
         const paymentWrapper = new PaymentWrapper(formdata.payment);
         ctx.passedPayment = paymentWrapper.hasPassedPayment();
 

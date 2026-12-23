@@ -39,6 +39,10 @@ class AssetsOverseas extends ValidationStep {
         formdata.iht = formdata.iht || {};
         formdata.iht.assetsOutside = ctx.assetsoverseas;
 
+        if (ctx.assetsoverseas !== 'optionYes' && formdata.copies) {
+            formdata.copies.overseas = 0;
+        }
+
         delete ctx.deceasedName;
         return [ctx, formdata];
     }

@@ -38,6 +38,8 @@ describe('CopiesUk', () => {
             expect(ctx).to.deep.equal({
                 ...coreContextMockData,
                 uk: 3,
+                hasAssetsOutside: false,
+                missingAssetsOutside: true,
                 sessionID: 'dummy_sessionId'
             });
             done();

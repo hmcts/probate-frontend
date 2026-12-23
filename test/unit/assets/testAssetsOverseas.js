@@ -36,7 +36,7 @@ describe('AssetsOutside', () => {
 
             ctx = AssetsOverseas.getContextData(req);
             expect(ctx.deceasedName).to.equal('John Doe');
-            expect(ctx.assetsoverseas).to.equal(undefined);
+            expect(ctx.assetsoverseas).to.equal('optionYes');
             done();
         });
     });
@@ -77,6 +77,8 @@ describe('AssetsOutside', () => {
             };
             [ctx, formdata] = AssetsOverseas.action(ctx, formdata);
             expect(formdata.copies.overseas).to.equal(0);
+            expect(formdata.assets.assetsoverseas).to.equal('optionNo');
+            expect(formdata.iht.assetsOutside).to.equal('optionNo');
         });
     });
 });

@@ -2,6 +2,7 @@
 
 const ValidationStep = require('app/core/steps/ValidationStep');
 const FormatName = require('app/utils/FormatName');
+const AssetsOutsideAnswerResolver = require('app/utils/AssetsOutsideAnswerResolver');
 
 class AssetsOutside extends ValidationStep {
 
@@ -12,6 +13,9 @@ class AssetsOutside extends ValidationStep {
     getContextData(req) {
         const ctx = super.getContextData(req);
         const formdata = req.session.form;
+        if (req.method === 'GET' && !ctx.assetsOutside) {
+            ctx.assetsOutside = AssetsOutsideAnswerResolver.resolve(formdata);
+        }
         ctx.deceasedName = FormatName.format(formdata.deceased);
         return ctx;
     }
@@ -27,6 +31,11 @@ class AssetsOutside extends ValidationStep {
     action(ctx, formdata) {
         super.action(ctx, formdata);
         delete ctx.deceasedName;
+
+        formdata.assets = formdata.assets || {};
+        formdata.assets.assetsoverseas = ctx.assetsOutside;
+        formdata.iht = formdata.iht || {};
+        formdata.iht.assetsOutside = ctx.assetsOutside;
 
         if (ctx.assetsOutside === 'optionNo') {
             delete ctx.netValueAssetsOutsideField;

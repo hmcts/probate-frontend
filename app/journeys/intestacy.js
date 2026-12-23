@@ -414,7 +414,11 @@ const stepList = {
     ExecutorsInvitesSent: 'TaskList',
     ExecutorsChangeMade: 'TaskList',
     CopiesStart: 'CopiesUk',
-    CopiesUk: 'AssetsOverseas',
+    CopiesUk: {
+        missingAssetsOutside: 'AssetsOverseas',
+        hasAssetsOutside: 'CopiesOverseas',
+        otherwise: 'CopiesSummary'
+    },
     AssetsOverseas: {
         assetsoverseas: 'CopiesOverseas',
         otherwise: 'CopiesSummary'

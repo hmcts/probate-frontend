@@ -38,6 +38,8 @@ describe('CopiesSummary', () => {
             expect(ctx).to.deep.equal({
                 ...coreContextMockData,
                 assetsOverseasQuestion: 'Did  have assets outside the UK?',
+                assetsOutsideAnswer: null,
+                showAssetsOverseasOnCopiesSummary: false,
                 passedPayment: true,
                 sessionID: 'dummy_sessionId'
             });

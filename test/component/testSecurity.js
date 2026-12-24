@@ -371,6 +371,133 @@ describe('security', () => {
         }
     }).timeout(8000);
 
+    it('reauthenticates Browser A screener POST when Browser B supersedes ownership but Browser A session remains active', async () => {
+        const originalUseIDAM = config.app.useIDAM;
+        const originalUseCSRFProtection = config.app.useCSRFProtection;
+        const requestTimeoutMs = 2500;
+        const browserAToken = 'dummyTokenA';
+        const browserBToken = 'dummyTokenB';
+        let sandbox;
+        let testError;
+        let cleanupError;
+
+        const tokenScopeA = retainScope(nock(config.services.idam.apiUrl)
+            .post(oAuth2TokenUrl)
+            .reply(200, {access_token: browserAToken}));
+        const tokenScopeB = retainScope(nock(config.services.idam.apiUrl)
+            .post(oAuth2TokenUrl)
+            .reply(200, {access_token: browserBToken}));
+
+        const detailsScope = retainScope(nock(config.services.idam.apiUrl)
+            .get('/details')
+            .times(3)
+            .reply(200, {email: 'same-user@example.com', id: 'idam-user-id', roles: ['probate-private-beta', 'citizen']}));
+        const deleteScope = retainScope(nock(config.services.idam.apiUrl)
+            .delete(/\/session\/.*/)
+            .times(1)
+            .reply(200, {name: 'Success'}));
+
+        try {
+            sandbox = sinon.createSandbox();
+            config.app.useIDAM = 'true';
+            config.app.useCSRFProtection = 'true';
+            const handlePostSpy = sandbox.spy(UIStepRunner.prototype, 'handlePost');
+            const currentOwnerSessionByUser = {};
+            sandbox.stub(SessionConcurrency.prototype, 'activateLatestSession')
+                .callsFake((sessionStore, userId, newlyAuthenticatedSessionId) => {
+                    const previousSessionId = currentOwnerSessionByUser[userId] || null;
+                    currentOwnerSessionByUser[userId] = newlyAuthenticatedSessionId;
+                    return Promise.resolve({
+                        previousSessionId,
+                        ownershipStatus: SessionOwnershipStatusEnum.getCurrent(),
+                        destroyError: previousSessionId && previousSessionId !== newlyAuthenticatedSessionId
+                            ? new Error('simulated previous-session destroy failure')
+                            : undefined
+                    });
+                });
+            sandbox.stub(SessionConcurrency.prototype, 'validateCurrentOwnerAndRefreshTtl')
+                .callsFake((sessionStore, userId, currentSessionId) => {
+                    return Promise.resolve(
+                        currentOwnerSessionByUser[userId] === currentSessionId
+                            ? SessionOwnershipStatusEnum.getCurrent()
+                            : SessionOwnershipStatusEnum.getSuperseded()
+                    );
+                });
+
+            const server = app.init();
+            const retainedServer = registerOwnedServer(server.http);
+            const agentA = request.agent(retainedServer);
+            const agentB = request.agent(retainedServer);
+            const callbackA = await agentA.get(oAuth2CallbackUrl)
+                .set('Cookie', `__redirect=${JSON.stringify({state: 'state-A', continue_url: expectedNextUrlForTaskList})}`)
+                .query({code: 11111, state: 'state-A'})
+                .timeout({deadline: requestTimeoutMs})
+                .expect(302);
+            const sessionCookieA = getCookieValueFromSetCookie(callbackA.headers['set-cookie'], 'connect.sid');
+            const authCookieA = getCookieValueFromSetCookie(callbackA.headers['set-cookie'], IDAM_ACCESS_TOKEN_COOKIE);
+            expect(sessionCookieA).to.be.a('string');
+            expect(authCookieA).to.be.a('string');
+
+            const browserAFormPage = await agentA.get('/death-certificate-english')
+                .set('Cookie', `${authCookieA}; ${sessionCookieA}`)
+                .timeout({deadline: requestTimeoutMs})
+                .expect(200);
+            const browserAOriginalCsrfToken = getCsrfTokenFromPage(browserAFormPage.text);
+
+            const callbackB = await agentB.get(oAuth2CallbackUrl)
+                .set('Cookie', `__redirect=${JSON.stringify({state: 'state-B', continue_url: expectedNextUrlForTaskList})}`)
+                .query({code: 22222, state: 'state-B'})
+                .timeout({deadline: requestTimeoutMs})
+                .expect(302);
+            const sessionCookieB = getCookieValueFromSetCookie(callbackB.headers['set-cookie'], 'connect.sid');
+            const authCookieB = getCookieValueFromSetCookie(callbackB.headers['set-cookie'], IDAM_ACCESS_TOKEN_COOKIE);
+            expect(sessionCookieB).to.be.a('string');
+            expect(authCookieB).to.be.a('string');
+
+            const resPublicScreener = await agentA.post('/death-certificate-english')
+                .set('Cookie', `${authCookieA}; ${sessionCookieA}`)
+                .type('form')
+                .send({_csrf: browserAOriginalCsrfToken, deathCertificateInEnglish: 'optionYes'})
+                .timeout({deadline: requestTimeoutMs})
+                .expect(303);
+
+            expect(resPublicScreener.headers.location.startsWith(LOGIN_URL)).to.equal(true);
+            sinon.assert.notCalled(handlePostSpy);
+            expectCookieExpired(resPublicScreener.headers['set-cookie'], IDAM_ACCESS_TOKEN_COOKIE);
+            expectCookieExpired(resPublicScreener.headers['set-cookie'], 'connect.sid');
+
+            const resSessionB = await agentB.get(expectedNextUrlForTaskList)
+                .set('Cookie', `${authCookieB}; ${sessionCookieB}`)
+                .timeout({deadline: requestTimeoutMs})
+                .expect(200);
+
+            expect(resSessionB.headers.location).to.equal(undefined);
+            expect(resSessionB.error).to.equal(false);
+            expect(tokenScopeA.isDone()).to.equal(true);
+            expect(tokenScopeB.isDone()).to.equal(true);
+            expect(detailsScope.isDone()).to.equal(true);
+            expect(deleteScope.isDone()).to.equal(true);
+        } catch (err) {
+            testError = err;
+        } finally {
+            if (sandbox) {
+                try {
+                    sandbox.restore();
+                } catch (err) {
+                    cleanupError = cleanupError || err;
+                }
+            }
+            config.app.useIDAM = originalUseIDAM;
+            config.app.useCSRFProtection = originalUseCSRFProtection;
+        }
+        if (testError) {
+            throw testError;
+        }
+        if (cleanupError) {
+            throw cleanupError;
+        }
+    }).timeout(8000);
+
     it('allows invitation GET routes without personal-IDAM ownership validation', async () => {
         const originalUseIDAM = config.app.useIDAM;
         const originalUseCSRFProtection = config.app.useCSRFProtection;

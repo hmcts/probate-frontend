@@ -107,7 +107,9 @@ describe('Security component', () => {
             const hasAuthorisedRoleStub = sinon.stub().returns(true);
             security._storeAuthenticatedUserInSession = handleSuccessfulIdamDetailsResponseStub;
             security._hasAuthorisedRole = hasAuthorisedRoleStub;
-            security._getSessionOwnershipStatus = sinon.stub().resolves(SessionOwnershipStatusEnum.getCurrent());
+            security.sessionConcurrency = {
+                validateCurrentOwnerAndRefreshTtl: sinon.stub().resolves(SessionOwnershipStatusEnum.getCurrent())
+            };
             req.sessionID = 'current-session-id';
             req.sessionStore = {};
 
@@ -479,6 +481,9 @@ describe('Security component', () => {
             req.method = 'POST';
             req.authToken = token;
             req.userId = 'immutable-idam-user-id';
+            security.sessionConcurrency = {
+                validateCurrentOwnerAndRefreshTtl: sinon.stub().resolves(SessionOwnershipStatusEnum.getCurrent())
+            };
 
             guardPublicScreenerSession(req, res, next);
 
@@ -503,20 +508,115 @@ describe('Security component', () => {
                 sinon.assert.calledOnce(res.redirect);
                 expect(res.redirect).to.have.been.calledWith(303, loginUrlWithContinue);
                 sinon.assert.notCalled(next);
+                sinon.assert.notCalled(security.sessionConcurrency.validateCurrentOwnerAndRefreshTtl);
                 revert();
                 done();
             });
         });
 
-        it('should continue anonymous public screener requests without redirect when IDAM cookie is absent', () => {
-            req.cookies = {};
-            req.session = undefined;
+        it('continues anonymous and expired screener requests without ownership validation', async () => {
+            const scenarios = [
+                {name: 'anonymous request', cookies: {}, session: undefined},
+                {
+                    name: 'expired authenticated request',
+                    cookies: {[IDAM_ACCESS_TOKEN_COOKIE]: token},
+                    session: {expires: expiresTimeInThePast, language: 'cy'}
+                }
+            ];
+            req.protocol = 'http';
+            req.path = '/death-certificate-english';
+            req.method = 'POST';
+            req.sessionID = 'session-id';
+            req.sessionStore = {};
+            security._reauthenticateUser = sinon.stub().resolves(false);
 
-            guardPublicScreenerSession(req, res, next);
+            for (const scenario of scenarios) {
+                const nextForScenario = sinon.spy();
+                req.cookies = scenario.cookies;
+                req.session = scenario.session;
+                const ownershipValidationStub = sinon.stub().resolves(SessionOwnershipStatusEnum.getCurrent());
+                security.sessionConcurrency = {
+                    validateCurrentOwnerAndRefreshTtl: ownershipValidationStub
+                };
 
+                await guardPublicScreenerSession(req, res, nextForScenario);
+
+                sinon.assert.calledOnce(nextForScenario);
+                sinon.assert.notCalled(ownershipValidationStub);
+                sinon.assert.notCalled(security._reauthenticateUser);
+                sinon.assert.notCalled(res.redirect);
+                sinon.assert.notCalled(res.clearCookie);
+            }
+        });
+
+        it('applies ownership decisions for authenticated active screener requests', async () => {
+            const ownershipScenarios = [
+                {status: SessionOwnershipStatusEnum.getCurrent(), shouldContinue: true, shouldReauthenticate: false},
+                {status: SessionOwnershipStatusEnum.getNotEnforced(), shouldContinue: true, shouldReauthenticate: false},
+                {status: SessionOwnershipStatusEnum.getSuperseded(), shouldContinue: false, shouldReauthenticate: true},
+                {status: SessionOwnershipStatusEnum.getUnverifiable(), shouldContinue: false, shouldReauthenticate: true}
+            ];
+            req.cookies[IDAM_ACCESS_TOKEN_COOKIE] = token;
+            req.session = {expires: expiresTime, language: 'cy'};
+            req.sessionID = 'current-session-id';
+            req.sessionStore = {};
+            req.protocol = 'http';
+            req.method = 'POST';
+            req.path = '/death-certificate-english';
+
+            for (const scenario of ownershipScenarios) {
+                const nextForScenario = sinon.spy();
+                const ownershipValidationStub = sinon.stub().resolves(scenario.status);
+                security.sessionConcurrency = {
+                    validateCurrentOwnerAndRefreshTtl: ownershipValidationStub
+                };
+                security._reauthenticateUser = sinon.stub().resolves(false);
+
+                await guardPublicScreenerSession(req, res, nextForScenario);
+
+                sinon.assert.calledOnce(ownershipValidationStub);
+                if (scenario.shouldContinue) {
+                    sinon.assert.calledOnce(nextForScenario);
+                    sinon.assert.notCalled(security._reauthenticateUser);
+                } else {
+                    sinon.assert.notCalled(nextForScenario);
+                    sinon.assert.calledOnce(security._reauthenticateUser);
+                }
+                sinon.assert.notCalled(res.redirect);
+                sinon.assert.notCalled(res.clearCookie);
+            }
+        });
+
+        it('passes ownership validation failures and unknown ownership statuses to next(error) without reauthentication', async () => {
+            req.cookies[IDAM_ACCESS_TOKEN_COOKIE] = token;
+            req.session = {expires: expiresTime, language: 'cy'};
+            req.sessionID = 'current-session-id';
+            req.sessionStore = {};
+            req.protocol = 'http';
+
+            const redisFailure = new Error('redis unavailable');
+            let ownershipValidationStub = sinon.stub().rejects(redisFailure);
+            security.sessionConcurrency = {
+                validateCurrentOwnerAndRefreshTtl: ownershipValidationStub
+            };
+            security._reauthenticateUser = sinon.stub().resolves(false);
+            await guardPublicScreenerSession(req, res, next);
             sinon.assert.calledOnce(next);
+            expect(next.firstCall.args[0]).to.equal(redisFailure);
+            sinon.assert.notCalled(security._reauthenticateUser);
             sinon.assert.notCalled(res.redirect);
-            sinon.assert.notCalled(res.clearCookie);
+
+            next.resetHistory();
+            ownershipValidationStub = sinon.stub().resolves('UNKNOWN_STATUS');
+            security.sessionConcurrency = {
+                validateCurrentOwnerAndRefreshTtl: ownershipValidationStub
+            };
+            await guardPublicScreenerSession(req, res, next);
+            sinon.assert.calledOnce(next);
+            expect(next.firstCall.args[0]).to.be.instanceOf(Error);
+            expect(next.firstCall.args[0].message).to.contain('Unexpected session ownership status');
+            sinon.assert.notCalled(security._reauthenticateUser);
+            sinon.assert.notCalled(res.redirect);
         });
 
         it('should clear stale local auth and continue login when IDAM token invalidation fails', (done) => {
@@ -1204,7 +1304,9 @@ describe('Security component', () => {
             req.protocol = 'http';
 
             security._hasAuthorisedRole = sinon.stub();
-            security._getSessionOwnershipStatus = sinon.stub().rejects(chainError);
+            security.sessionConcurrency = {
+                validateCurrentOwnerAndRefreshTtl: sinon.stub().rejects(chainError)
+            };
 
             protectAuthenticatedRoute(req, res, next);
 
@@ -1268,33 +1370,6 @@ describe('Security component', () => {
                 revertLogger();
                 done();
             }).catch(done);
-        });
-
-        it('passes ownership validation errors through to technical error handling', (done) => {
-            const sentinel = 'redis://user:token@localhost:6379/0';
-            const validationError = new Error(`boom ${sentinel}`);
-            validationError.name = 'RedisConnectionError';
-            req.session = {
-                expires: expiresTime,
-                idamUserId: 'immutable-idam-user-id',
-                language: 'cy'
-            };
-            req.sessionID = 'current-session-id';
-            req.sessionStore = {};
-            req.cookies[IDAM_ACCESS_TOKEN_COOKIE] = token;
-            security.sessionConcurrency = {
-                validateCurrentOwnerAndRefreshTtl: sinon.stub().rejects(validationError),
-                activateLatestSession: sinon.stub().resolves()
-            };
-
-            protectAuthenticatedRoute(req, res, next);
-
-            checkAsync(() => {
-                sinon.assert.calledOnce(next);
-                sinon.assert.calledWithExactly(next, validationError);
-                sinon.assert.notCalled(res.redirect);
-                done();
-            });
         });
 
         it('keeps local cleanup and sign-in when superseded-session destruction fails', (done) => {

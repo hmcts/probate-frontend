@@ -84,6 +84,21 @@ class Security {
                 req.log.error('The current user session is LOST, redirecting user to login for reauthentication.');
                 return this._reauthenticateUser(req, res);
             }
+            if (expressSessionStatus === SessionStatusEnum.getExpired()) {
+                return next();
+            }
+            if (expressSessionStatus === SessionStatusEnum.getActive()) {
+                // An active local session may still be superseded if a newer login replaced ownership and old-session destruction failed.
+                return this._validateSessionOwnership(req, res)
+                    .then(passesOwnershipCheck => {
+                        if (!passesOwnershipCheck) {
+                            return false;
+                        }
+                        next();
+                        return true;
+                    })
+                    .catch(next);
+            }
 
             return next();
         };
@@ -97,44 +112,61 @@ class Security {
                     return false;
                 }
                 // Active Express state is insufficient until IDAM identity, Redis ownership and role checks all pass.
-                return this._getSessionOwnershipStatus(req)
-                    .then(sessionOwnershipStatus => {
-                        if (sessionOwnershipStatus === SessionOwnershipStatusEnum.getCurrent()
-                            || sessionOwnershipStatus === SessionOwnershipStatusEnum.getNotEnforced()) {
-                            // Reaching this point means identity and ownership checks passed, so role auth can decide access.
-                            const isRolesArray = Array.isArray(idamDetails.roles);
-                            if (!isRolesArray) {
-                                this._logLifecycle(req, 'role_authorisation_denied', {roleAuthorisationStatus: 'UNVERIFIABLE'});
-                                loggerRaw().error('[ERROR] :: Error authorising user, Role Membership Unverifiable');
-                                this._denyAccess(req, res);
-                                return false;
-                            }
-                            if (this._hasAuthorisedRole(idamDetails.roles, authorisedRoles)) {
-                                next();
-                                return true;
-                            }
-                            loggerRaw().error('[ERROR] :: Error authorising user, Role Not Authorised');
-                            this._denyAccess(req, res);
+                return this._validateSessionOwnership(req, res)
+                    .then(passesOwnershipCheck => {
+                        if (!passesOwnershipCheck) {
                             return false;
                         }
-
-                        if (sessionOwnershipStatus === SessionOwnershipStatusEnum.getSuperseded()) {
-                            this._logLifecycle(req, 'session_ownership_reauthentication', {ownershipStatus: SessionOwnershipStatusEnum.getSuperseded()});
-                            req.log.error('Session ownership status is SUPERSEDED, redirecting user to login for reauthentication.');
-                            return this._reauthenticateUser(req, res);
-                        }
-
-                        if (sessionOwnershipStatus === SessionOwnershipStatusEnum.getUnverifiable()) {
-                            this._logLifecycle(req, 'session_ownership_reauthentication', {ownershipStatus: SessionOwnershipStatusEnum.getUnverifiable()});
-                            req.log.error('Session ownership status is UNVERIFIABLE, redirecting user to login for reauthentication.');
-                            return this._reauthenticateUser(req, res);
-                        }
-
-                        return next(new Error(`Unexpected session ownership status "${sessionOwnershipStatus}" during request authorisation.`));
+                        return this._authoriseRouteAccessByRole(req, res, next, idamDetails, authorisedRoles);
                     });
             })
             // Unexpected dependency failures should use existing technical-error handling via next(error).
             .catch(next);
+    }
+
+    _authoriseRouteAccessByRole(req, res, next, idamDetails, authorisedRoles) {
+        // Reaching this point means identity and ownership checks passed, so role auth can decide access.
+        const isRolesArray = Array.isArray(idamDetails.roles);
+        if (!isRolesArray) {
+            this._logLifecycle(req, 'role_authorisation_denied', {roleAuthorisationStatus: 'UNVERIFIABLE'});
+            loggerRaw().error('[ERROR] :: Error authorising user, Role Membership Unverifiable');
+            this._denyAccess(req, res);
+            return false;
+        }
+        if (this._hasAuthorisedRole(idamDetails.roles, authorisedRoles)) {
+            next();
+            return true;
+        }
+        loggerRaw().error('[ERROR] :: Error authorising user, Role Not Authorised');
+        this._denyAccess(req, res);
+        return false;
+    }
+
+    async _validateSessionOwnership(req, res) {
+        const idamUserId = req.session.idamUserId;
+        const requestSessionId = req.sessionID;
+        const sessionOwnershipStatus = await this.sessionConcurrency.validateCurrentOwnerAndRefreshTtl(req.sessionStore, idamUserId, requestSessionId);
+
+        if (sessionOwnershipStatus === SessionOwnershipStatusEnum.getCurrent()
+            || sessionOwnershipStatus === SessionOwnershipStatusEnum.getNotEnforced()) {
+            return true;
+        }
+
+        if (sessionOwnershipStatus === SessionOwnershipStatusEnum.getSuperseded()) {
+            this._logLifecycle(req, 'session_ownership_reauthentication', {ownershipStatus: SessionOwnershipStatusEnum.getSuperseded()});
+            req.log.error('Session ownership status is SUPERSEDED, redirecting user to login for reauthentication.');
+            await this._reauthenticateUser(req, res);
+            return false;
+        }
+
+        if (sessionOwnershipStatus === SessionOwnershipStatusEnum.getUnverifiable()) {
+            this._logLifecycle(req, 'session_ownership_reauthentication', {ownershipStatus: SessionOwnershipStatusEnum.getUnverifiable()});
+            req.log.error('Session ownership status is UNVERIFIABLE, redirecting user to login for reauthentication.');
+            await this._reauthenticateUser(req, res);
+            return false;
+        }
+
+        throw new Error(`Unexpected session ownership status "${sessionOwnershipStatus}" during request authorisation.`);
     }
 
     _storeAuthenticatedUserInSession(req, idamDetails, idamAccessToken = req.cookies[IDAM_ACCESS_TOKEN_COOKIE]) {
@@ -205,12 +237,6 @@ class Security {
                 }
                 return idamDetails;
             });
-    }
-
-    _getSessionOwnershipStatus(req) {
-        const idamUserId = req.session.idamUserId;
-        const requestSessionId = req.sessionID;
-        return this.sessionConcurrency.validateCurrentOwnerAndRefreshTtl(req.sessionStore, idamUserId, requestSessionId);
     }
 
     _reauthenticateUser(req, res) {

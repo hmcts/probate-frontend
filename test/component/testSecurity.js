@@ -15,6 +15,7 @@ let SessionConcurrency;
 let SessionOwnershipStatusEnum;
 let UIStepRunner;
 let AdditionalExecutorInvite;
+let InviteLink;
 
 describe('security', () => {
     const LOGIN_URL = 'http://localhost:3501/login';
@@ -98,6 +99,7 @@ describe('security', () => {
         SessionOwnershipStatusEnum = require('app/utils/SessionOwnershipStatusEnum');
         UIStepRunner = require('app/core/runners/UIStepRunner');
         AdditionalExecutorInvite = require('app/utils/AdditionalExecutorInvite');
+        InviteLink = require('app/invite');
         IDAM_LOGIN_ORIGIN = new URL(config.services.idam.loginUrl).origin;
         expectedNextUrlForTaskList = TaskList.getUrl();
         IDAM_ACCESS_TOKEN_COOKIE = '__auth-token-' + config.payloadVersion;
@@ -364,6 +366,151 @@ describe('security', () => {
             activateStub.restore();
             validateCurrentOwnerAndRefreshTtlStub.restore();
             handlePostSpy.restore();
+            config.app.useIDAM = originalUseIDAM;
+            config.app.useCSRFProtection = originalUseCSRFProtection;
+        }
+    }).timeout(8000);
+
+    it('allows invitation GET routes without personal-IDAM ownership validation', async () => {
+        const originalUseIDAM = config.app.useIDAM;
+        const originalUseCSRFProtection = config.app.useCSRFProtection;
+        config.app.useIDAM = 'true';
+        config.app.useCSRFProtection = 'true';
+        const standardInvitationHandlerSpy = sinon.spy();
+        const intestacyInvitationHandlerSpy = sinon.spy();
+        const verifyStandardStub = sinon.stub(InviteLink.prototype, 'verify')
+            .callsFake(() => (req, res) => {
+                standardInvitationHandlerSpy();
+                return res.status(200).send('standard invitation verified');
+            });
+        const verifyIntestacyStub = sinon.stub(InviteLink.prototype, 'verifyIntestacy')
+            .callsFake(() => (req, res) => {
+                intestacyInvitationHandlerSpy();
+                return res.status(200).send('intestacy invitation verified');
+            });
+        const validateCurrentOwnerAndRefreshTtlStub = sinon.stub(SessionConcurrency.prototype, 'validateCurrentOwnerAndRefreshTtl')
+            .resolves(SessionOwnershipStatusEnum.getCurrent());
+
+        const server = app.init();
+        const retainedServer = registerOwnedServer(server.http);
+        const agent = request.agent(retainedServer);
+        try {
+            const standardInvitationResponse = await agent.get('/executors/invitation/abc123')
+                .expect(200);
+            const intestacyInvitationResponse = await agent.get('/executors/intestacy-invitation/xyz789')
+                .expect(200);
+            expect(standardInvitationResponse.text).to.equal('standard invitation verified');
+            expect(intestacyInvitationResponse.text).to.equal('intestacy invitation verified');
+            sinon.assert.calledOnce(standardInvitationHandlerSpy);
+            sinon.assert.calledOnce(intestacyInvitationHandlerSpy);
+            sinon.assert.notCalled(validateCurrentOwnerAndRefreshTtlStub);
+        } finally {
+            verifyStandardStub.restore();
+            verifyIntestacyStub.restore();
+            validateCurrentOwnerAndRefreshTtlStub.restore();
+            config.app.useIDAM = originalUseIDAM;
+            config.app.useCSRFProtection = originalUseCSRFProtection;
+        }
+    }).timeout(5000);
+
+    it('applies personal-IDAM protection to invitation POST requests and extra path segments', async () => {
+        const originalUseIDAM = config.app.useIDAM;
+        const originalUseCSRFProtection = config.app.useCSRFProtection;
+        config.app.useIDAM = 'true';
+        config.app.useCSRFProtection = 'true';
+        const standardInvitationHandlerSpy = sinon.spy();
+        const intestacyInvitationHandlerSpy = sinon.spy();
+        const verifyStandardStub = sinon.stub(InviteLink.prototype, 'verify')
+            .callsFake(() => (req, res) => {
+                standardInvitationHandlerSpy();
+                return res.status(200).send('standard invitation verified');
+            });
+        const verifyIntestacyStub = sinon.stub(InviteLink.prototype, 'verifyIntestacy')
+            .callsFake(() => (req, res) => {
+                intestacyInvitationHandlerSpy();
+                return res.status(200).send('intestacy invitation verified');
+            });
+
+        const server = app.init();
+        const retainedServer = registerOwnedServer(server.http);
+        const agent = request.agent(retainedServer);
+        const invitationRoutes = [
+            '/executors/invitation/abc123',
+            '/executors/intestacy-invitation/xyz789'
+        ];
+
+        try {
+            for (const route of invitationRoutes) {
+                const postResponse = await agent.post(route)
+                    .type('form')
+                    .send({})
+                    .expect(303);
+                expect(postResponse.headers.location).to.contain(LOGIN_URL);
+
+                const extraPathResponse = await agent.get(`${route}/extra`)
+                    .expect(302);
+                expect(extraPathResponse.headers.location).to.contain(LOGIN_URL);
+            }
+
+            sinon.assert.notCalled(standardInvitationHandlerSpy);
+            sinon.assert.notCalled(intestacyInvitationHandlerSpy);
+        } finally {
+            verifyStandardStub.restore();
+            verifyIntestacyStub.restore();
+            config.app.useIDAM = originalUseIDAM;
+            config.app.useCSRFProtection = originalUseCSRFProtection;
+        }
+    }).timeout(5000);
+
+    it('runs co-applicant invitation middleware after CSRF and sanitisation without personal-IDAM ownership checks', async () => {
+        const originalUseIDAM = config.app.useIDAM;
+        const originalUseCSRFProtection = config.app.useCSRFProtection;
+        config.app.useIDAM = 'true';
+        config.app.useCSRFProtection = 'true';
+        const capturedBodies = [];
+        const coApplicantMiddlewareStub = sinon.stub(InviteLink.prototype, 'checkCoApplicant')
+            .callsFake(() => (req, res) => {
+                capturedBodies.push({originalUrl: req.originalUrl, body: {...req.body}});
+                return res.status(204).send('co-applicant invitation middleware reached');
+            });
+        const handlePostSpy = sinon.spy(UIStepRunner.prototype, 'handlePost');
+        const validateCurrentOwnerAndRefreshTtlStub = sinon.stub(SessionConcurrency.prototype, 'validateCurrentOwnerAndRefreshTtl')
+            .resolves(SessionOwnershipStatusEnum.getCurrent());
+
+        const server = app.init();
+        const retainedServer = registerOwnedServer(server.http);
+        const agent = request.agent(retainedServer);
+        const coApplicantPostRoutes = ['/co-applicant-agree-page', '/intestacy-co-applicant-agree-page'];
+
+        try {
+            for (const route of coApplicantPostRoutes) {
+                await agent.post(route)
+                    .type('form')
+                    .send({_csrf: 'invalid-csrf-token', firstName: '<b>Blocked</b>', lastName: '<script>Blocked</script>'})
+                    .expect(500);
+
+                const csrfPage = await agent.get('/death-certificate-english')
+                    .expect(200);
+                const csrfToken = getCsrfTokenFromPage(csrfPage.text);
+                await agent.post(route)
+                    .type('form')
+                    .send({_csrf: csrfToken, firstName: 'Invite🙂', lastName: 'Join😀'})
+                    .expect(204);
+            }
+
+            sinon.assert.calledTwice(coApplicantMiddlewareStub);
+            sinon.assert.notCalled(validateCurrentOwnerAndRefreshTtlStub);
+            sinon.assert.notCalled(handlePostSpy);
+            expect(capturedBodies).to.have.lengthOf(2);
+            capturedBodies.forEach(({originalUrl, body}) => {
+                expect(coApplicantPostRoutes).to.contain(originalUrl);
+                expect(body.firstName).to.equal('Invite');
+                expect(body.lastName).to.equal('Join');
+            });
+        } finally {
+            coApplicantMiddlewareStub.restore();
+            handlePostSpy.restore();
+            validateCurrentOwnerAndRefreshTtlStub.restore();
             config.app.useIDAM = originalUseIDAM;
             config.app.useCSRFProtection = originalUseCSRFProtection;
         }

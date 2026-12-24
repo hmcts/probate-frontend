@@ -294,20 +294,21 @@ exports.init = function (isA11yTest = false, a11yTestSession = {}, ftValue) {
     });
 
     app.use(config.services.idam.probate_oauth_callback_path, security.handleIdamOAuthCallback());
-    // Invitation and co-applicant routes rely on invitation/PIN context, so they stay outside personal-IDAM ownership checks.
-    app.get('/executors/invitation/:inviteId', inviteSecurity.verify());
-    app.get('/executors/intestacy-invitation/:inviteId', inviteSecurity.verifyIntestacy());
-    app.use('/co-applicant-*', inviteSecurity.checkCoApplicant(useIDAM));
-    app.use('/intestacy-co-applicant-*', inviteSecurity.checkCoApplicant(useIDAM));
+    const invitationPath = '/executors/invitation/:inviteId';
+    const intestacyInvitationPath = '/executors/intestacy-invitation/:inviteId';
 
     // For IDAM-guarded routes, stale-session Security checks run before CSRF so posts from destroyed sessions reauthenticate via IDAM instead of EBADCSRFTOKEN.
     if (useIDAM === 'true') {
         const publicScreenerPages = normalizeNonIdamPages(config.publicScreenerPages).map(page => `/${page}`);
         const nonIdamPages = normalizeNonIdamPages(config.nonIdamPages);
         const idamPages = new RegExp(`/((?!${nonIdamPages.join('|')}).)*`);
+        const personalIdamRouter = express.Router();
         // Only this explicit public-screener list gets stale-session recovery; all other nonIdamPages must remain public.
         app.use(publicScreenerPages, security.guardPublicScreenerSession());
-        app.use(idamPages, security.protectAuthenticatedRoute(config.services.idam.roles));
+        // Skip personal IDAM sign-in because invitation links and co-applicant routes use their own verification process.
+        personalIdamRouter.get([invitationPath, intestacyInvitationPath], (req, res, next) => next('router'));
+        personalIdamRouter.use(idamPages, security.protectAuthenticatedRoute(config.services.idam.roles));
+        app.use(personalIdamRouter);
     }
 
     const {
@@ -344,6 +345,10 @@ exports.init = function (isA11yTest = false, a11yTestSession = {}, ftValue) {
     });
 
     app.post('*', sanitizeRequestBody);
+    app.get(invitationPath, inviteSecurity.verify());
+    app.get(intestacyInvitationPath, inviteSecurity.verifyIntestacy());
+    app.use('/co-applicant-*', inviteSecurity.checkCoApplicant(useIDAM));
+    app.use('/intestacy-co-applicant-*', inviteSecurity.checkCoApplicant(useIDAM));
 
     app.use((req, res, next) => {
         res.locals.launchDarkly = {};

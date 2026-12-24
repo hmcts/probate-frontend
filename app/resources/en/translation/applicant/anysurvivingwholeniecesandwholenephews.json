@@ -1,7 +1,7 @@
 {
-  "title": "Did any of these siblings have surviving children when the deceased died?",
-  "question": "Did any of these siblings have surviving children when {deceasedName} died?",
-  "paragraph1": "They would be {deceasedName}&rsquo;s nieces and nephews.",
+  "title": "Did any of these siblings have surviving children, grandchildren or great-grandchildren when the deceased died?",
+  "question": "Did any of these siblings have surviving children, grandchildren or great-grandchildren when {deceasedName} died?",
+  "paragraph1": "They would be {deceasedName}&rsquo;s nieces and nephews, or the children or grandchildren of the nieces and nephews.",
   "optionYes": "Yes",
   "optionNo": "No",
 

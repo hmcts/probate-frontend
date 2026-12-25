@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "$id": "remove-executor",
+  "type": "object",
+  "properties": {
+    "removeExecutor": {
+      "type": "string",
+      "enum": [
+        "optionYes",
+        "optionNo"
+      ]
+    }
+  },
+  "required": [
+    "removeExecutor"
+  ]
+}

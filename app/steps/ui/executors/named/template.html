@@ -29,13 +29,9 @@
       value: { text: executor.fullName | safe },
       actions: {
       items: [{
-        href: "#",
+        href: "/executor-names/remove/" + loop.index0,
         text: content.removeAction | safe,
-        visuallyHiddenText: executor.fullName | safe,
-        attributes: {
-          'data-executor-index': loop.index0,
-          formaction: "/executor-names/remove/" + loop.index0
-        }
+        visuallyHiddenText: executor.fullName | safe
       }]
       }
       }), summaryListRows) %}
@@ -83,25 +79,4 @@ rows: summaryListRows
             preventDoubleClick: true
         }) }}
     </div>
-<script nonce="{{ globals.nonce }}">
-  document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('[data-executor-index]').forEach(function(removeLink) {
-      removeLink.addEventListener('click', function(event) {
-        event.preventDefault();
-        const formAction = event.target.getAttribute('formaction');
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = formAction;
-
-        const csrfInput = document.createElement('input');
-        csrfInput.type = 'hidden';
-        csrfInput.name = '_csrf';
-        csrfInput.value = '{{ csrfToken }}';
-        form.appendChild(csrfInput);
-        document.body.appendChild(form);
-        form.submit();
-      });
-    });
-  });
-</script>
 {% endblock %}

@@ -1,0 +1,14 @@
+{
+  "title": "Remove executor",
+  "question": "Are you sure you want to remove {executorFullName}?",
+  "optionYes": "Yes",
+  "optionNo": "No",
+
+  "errors": {
+    "removeExecutor": {
+      "required": "Select &lsquo;Yes&rsquo; if you want to remove {executorFullName}",
+      "invalid": "Select &lsquo;Yes&rsquo; or &lsquo;No&rsquo;",
+      "invalidExecutor": "There is a problem with the executor you are trying to remove"
+    }
+  }
+}

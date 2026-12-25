@@ -148,23 +148,68 @@ describe('ExecutorsNamed', () => {
             session = {language: 'en'};
         });
 
-        it('should add requiredCodicils error if executorsNamed is empty and codicilPresent is true', () => {
-            ctx.codicilPresent = true;
-            ctx.executorsNamedChecked = false;
+        it('should add invalid error if list length is less than 1', () => {
+            ctx.executorsNamed = 'optionYes';
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
             expect(errors).to.deep.equal([
                 {
                     field: 'executorsNamed',
                     href: '#executorsNamed',
-                    msg: content.errors.executorsNamed.requiredCodicils
+                    msg: content.errors.executorsNamed.invalidExecutorCount
                 }
             ]);
         });
 
-        it('should add required error if executorsNamed is empty and codicilPresent is false', () => {
-            ctx.codicilPresent = false;
-            ctx.executorsNamedChecked = false;
+        it('should add invalid error if list length is greater than 20', () => {
+            ctx.executorsNamed = 'optionYes';
+            ctx.list = new Array(21).fill({});
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
+            expect(errors).to.deep.equal([
+                {
+                    field: 'executorsNamed',
+                    href: '#executorsNamed',
+                    msg: content.errors.executorsNamed.invalidExecutorCount
+                }
+            ]);
+        });
+
+        it('should add invalid error if list length is greater than 20 and executorsNamed is optionNo', () => {
+            ctx.executorsNamed = 'optionNo';
+            ctx.list = new Array(21).fill({});
+            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
+            expect(errors).to.deep.equal([
+                {
+                    field: 'executorsNamed',
+                    href: '#executorsNamed',
+                    msg: content.errors.executorsNamed.invalidExecutorCount
+                }
+            ]);
+        });
+
+        it('should set executorName if executorsNamed is optionYes', () => {
+            ctx.executorsNamed = 'optionYes';
+            ctx.list = [{fullName: 'Executor 1'}, {fullName: 'Executor 2'}];
+            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
+            expect(errors).to.deep.equal([]);
+            expect(ctx.executorName).to.deep.equal(['Executor 1', 'Executor 2']);
+        });
+
+        it('should set executorsNumber to the length of the list', () => {
+            ctx.executorsNamed = 'optionYes';
+            ctx.list = [{fullName: 'Executor 1'}, {fullName: 'Executor 2'}];
+            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
+            expect(ctx.executorsNumber).to.equal(2);
+        });
+    });
+
+    describe('ExecutorsNamed validate', () => {
+        it('should return required error if executorsNamed is blank and codicilPresent is false', () => {
+            const ctx = {
+                executorsNamed: '',
+                codicilPresent: false
+            };
+            const [isValid, errors] = ExecutorsNamed.validate(ctx, {}, 'en');
+            expect(isValid).to.equal(false);
             expect(errors).to.deep.equal([
                 {
                     field: 'executorsNamed',
@@ -174,10 +219,29 @@ describe('ExecutorsNamed', () => {
             ]);
         });
 
-        it('should add invalid error if list length is less than 1', () => {
-            ctx.executorsNamed = 'optionYes';
-            ctx.executorsNamedChecked = 'true';
-            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
+        it('should return requiredCodicils error if executorsNamed is blank and codicilPresent is true', () => {
+            const ctx = {
+                executorsNamed: '',
+                codicilPresent: true
+            };
+            const [isValid, errors] = ExecutorsNamed.validate(ctx, {}, 'en');
+            expect(isValid).to.equal(false);
+            expect(errors).to.deep.equal([
+                {
+                    field: 'executorsNamed',
+                    href: '#executorsNamed',
+                    msg: content.errors.executorsNamed.requiredCodicils
+                }
+            ]);
+        });
+
+        it('should return invalid error if executorsNamed has an invalid non-empty value', () => {
+            const ctx = {
+                executorsNamed: 'invalidValue',
+                codicilPresent: true
+            };
+            const [isValid, errors] = ExecutorsNamed.validate(ctx, {}, 'en');
+            expect(isValid).to.equal(false);
             expect(errors).to.deep.equal([
                 {
                     field: 'executorsNamed',
@@ -185,34 +249,6 @@ describe('ExecutorsNamed', () => {
                     msg: content.errors.executorsNamed.invalid
                 }
             ]);
-        });
-
-        it('should add invalid error if list length is greater than 20', () => {
-            ctx.executorsNamed = 'optionYes';
-            ctx.executorsNamedChecked = 'true';
-            ctx.list = new Array(21).fill({});
-            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
-            expect(errors).to.deep.equal([
-                {
-                    field: 'executorsNamed',
-                    href: '#executorsNamed',
-                    msg: content.errors.executorsNamed.invalid
-                }
-            ]);
-        });
-
-        it('should set executorName if executorsNamed is optionYes', () => {
-            ctx.executorsNamed = 'optionYes';
-            ctx.list = [{fullName: 'Executor 1'}, {fullName: 'Executor 2'}];
-            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
-            expect(ctx.executorName).to.deep.equal(['Executor 1', 'Executor 2']);
-        });
-
-        it('should set executorsNumber to the length of the list', () => {
-            ctx.executorsNamed = 'optionYes';
-            ctx.list = [{fullName: 'Executor 1'}, {fullName: 'Executor 2'}];
-            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
-            expect(ctx.executorsNumber).to.equal(2);
         });
     });
 });

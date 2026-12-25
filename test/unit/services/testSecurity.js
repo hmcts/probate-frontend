@@ -8,6 +8,7 @@ const sinonChai = require('sinon-chai');
 const rewire = require('rewire');
 const proxyquire = require('proxyquire');
 const NodeCache = require('node-cache');
+const crypto = require('crypto');
 const SessionOwnershipStatusEnum = require('app/utils/SessionOwnershipStatusEnum');
 const SessionCleanupOutcomeEnum = require('app/utils/SessionCleanupOutcomeEnum');
 const Security = rewire('app/services/Security');
@@ -50,8 +51,9 @@ describe('Security component', () => {
         let security;
         let protectAuthenticatedRoute;
         let req;
-        let next;
-        let res;
+        let buildCachingRequest;
+        let buildCachingResponse;
+        let buildCachingSecurity;
 
         beforeEach(() => {
             req = {
@@ -73,14 +75,60 @@ describe('Security component', () => {
                 get: sinon.stub().returns('localhost:3000')
             };
             req.cookies[IDAM_ACCESS_TOKEN_COOKIE] = token;
-            res = {
+            buildCachingRequest = (accessToken = token, sessionOverrides = {}) => {
+                const request = {
+                    ...req,
+                    cookies: [],
+                    sessionID: 'current-session-id',
+                    sessionStore: {},
+                    protocol: 'http',
+                    baseUrl: '/',
+                    originalUrl: '/secure-path',
+                    session: {
+                        ...req.session,
+                        regId: 'cached-user@example.com',
+                        idamUserId: 'immutable-idam-user-id',
+                        authToken: accessToken,
+                        ...sessionOverrides
+                    },
+                    get: sinon.stub().returns('localhost:3000')
+                };
+                request.cookies[IDAM_ACCESS_TOKEN_COOKIE] = accessToken;
+                return request;
+            };
+            buildCachingResponse = () => ({
                 render: sinon.spy(),
                 redirect: sinon.spy(),
                 status: sinon.spy(),
                 cookie: sinon.spy(),
                 clearCookie: sinon.spy()
+            });
+            buildCachingSecurity = ({
+                idamGetStub,
+                idamDeleteStub = sinon.stub().resolves({name: 'Success'}),
+                cacheEntries = {},
+                ownershipValidationStub = sinon.stub().resolves(SessionOwnershipStatusEnum.getCurrent())
+            }) => {
+                const cacheGetStub = sinon.stub().callsFake(cacheKey => cacheEntries[cacheKey]);
+                const cacheSetStub = sinon.stub().callsFake((cacheKey, idamDetails) => {
+                    cacheEntries[cacheKey] = idamDetails;
+                });
+                const SecurityStub = proxyquire('app/services/Security', {
+                    'config': {'services': {'idam': {'caching': 'true'}}},
+                    'node-cache': sinon.stub().callsFake(() => {
+                        return {get: cacheGetStub, set: cacheSetStub};
+                    }),
+                    'app/services/IdamSession': sinon.stub().callsFake(() => {
+                        return {get: idamGetStub, delete: idamDeleteStub};
+                    })
+                });
+                const scenarioSecurity = new SecurityStub(loginUrl);
+                scenarioSecurity._hasAuthorisedRole = sinon.stub().returns(true);
+                scenarioSecurity.sessionConcurrency = {
+                    validateCurrentOwnerAndRefreshTtl: ownershipValidationStub
+                };
+                return {scenarioSecurity, cacheGetStub, cacheSetStub, idamDeleteStub, ownershipValidationStub};
             };
-            next = sinon.spy();
         });
 
         it('should create a node cache if IDAM caching is enabled', () => {
@@ -89,67 +137,126 @@ describe('Security component', () => {
             expect(security.idamDetailsCache instanceof NodeCache).to.equal(true);
         });
 
-        it('should handle successful IDAM response when cached', (done) => {
-            const nodeCacheGetStub = sinon.stub().returns({
+        it('reuses cached IDAM details only for the same authenticated token and fetches fresh details for other tokens', async () => {
+            const tokenA = 'dummyTokenA';
+            const tokenB = 'dummyTokenB';
+            const idamGetStub = sinon.stub().resolves({
                 email: 'cached-user@example.com',
                 id: 'immutable-idam-user-id',
-                roles: ['citizen']
+                roles: [role]
             });
-            const SecurityStub = proxyquire('app/services/Security', {
-                'config': {'services': {'idam': {'caching': 'true'}}},
-                'node-cache': sinon.stub().callsFake(() => {
-                    return {get: nodeCacheGetStub};
-                })
+            const {scenarioSecurity, cacheGetStub, cacheSetStub} = buildCachingSecurity({
+                idamGetStub,
+                cacheEntries: {}
             });
-            security = new SecurityStub(loginUrl);
 
-            const handleSuccessfulIdamDetailsResponseStub = sinon.stub();
-            const hasAuthorisedRoleStub = sinon.stub().returns(true);
-            security._storeAuthenticatedUserInSession = handleSuccessfulIdamDetailsResponseStub;
-            security._hasAuthorisedRole = hasAuthorisedRoleStub;
-            security.sessionConcurrency = {
-                validateCurrentOwnerAndRefreshTtl: sinon.stub().resolves(SessionOwnershipStatusEnum.getCurrent())
-            };
-            req.sessionID = 'current-session-id';
-            req.sessionStore = {};
+            protectAuthenticatedRoute = scenarioSecurity.protectAuthenticatedRoute(role);
+            const reqTokenA = buildCachingRequest(tokenA);
+            const resTokenA = buildCachingResponse();
+            const nextTokenA = sinon.spy();
+            await protectAuthenticatedRoute(reqTokenA, resTokenA, nextTokenA);
 
-            protectAuthenticatedRoute = security.protectAuthenticatedRoute(role);
-            protectAuthenticatedRoute(req, res, next);
-            checkAsync(() => {
-                expect(handleSuccessfulIdamDetailsResponseStub.calledOnce).to.equal(true);
-                expect(hasAuthorisedRoleStub.calledOnce).to.equal(true);
-                done();
-            });
+            const tokenAHash = crypto.createHash('sha256').update(tokenA).digest('hex');
+            sinon.assert.calledWith(cacheSetStub, tokenAHash, sinon.match.has('id', 'immutable-idam-user-id'));
+            sinon.assert.calledOnce(idamGetStub);
+            sinon.assert.calledOnce(nextTokenA);
+
+            nextTokenA.resetHistory();
+            await protectAuthenticatedRoute(reqTokenA, resTokenA, nextTokenA);
+
+            sinon.assert.calledOnce(idamGetStub);
+            sinon.assert.calledWith(cacheGetStub, tokenAHash);
+            sinon.assert.calledOnce(nextTokenA);
+
+            const reqTokenB = buildCachingRequest(tokenB);
+            const resTokenB = buildCachingResponse();
+            const nextTokenB = sinon.spy();
+            await protectAuthenticatedRoute(reqTokenB, resTokenB, nextTokenB);
+
+            const tokenBHash = crypto.createHash('sha256').update(tokenB).digest('hex');
+            sinon.assert.calledWith(cacheGetStub, tokenBHash);
+            sinon.assert.calledWith(cacheSetStub, tokenBHash, sinon.match.has('id', 'immutable-idam-user-id'));
+            sinon.assert.calledTwice(idamGetStub);
+            sinon.assert.calledOnce(nextTokenB);
         });
 
-        it('should cache IDAM response if not already cached', (done) => {
-            const promise = when({name: 'Success'});
-            const cacheSetStub = sinon.stub();
-            const SecurityStub = proxyquire('app/services/Security', {
-                'config': {'services': {'idam': {'caching': 'true'}}},
-                'node-cache': sinon.stub().callsFake(() => {
-                    return {get: sinon.stub().returns(), set: cacheSetStub};
-                }),
-                'app/services/IdamSession': sinon.stub().callsFake(() => {
-                    return {get: sinon.stub().returns(promise)};
-                })
-            });
+        it('reauthenticates on conflicting tokens or immutable ID mismatches without ownership refresh', async () => {
+            const tokenA = 'dummyTokenA';
+            const tokenB = 'dummyTokenB';
+            const scenarios = [
+                {
+                    name: 'conflicting session token',
+                    requestToken: tokenB,
+                    sessionAuthToken: tokenA,
+                    sessionUserId: 'immutable-idam-user-id',
+                    cachedIdamDetails: null,
+                    freshIdamDetails: {email: 'user@example.com', id: 'immutable-idam-user-id', roles: [role]},
+                    expectedIdamGetCalls: 0
+                },
+                {
+                    name: 'cached immutable ID mismatch',
+                    requestToken: tokenA,
+                    sessionAuthToken: tokenA,
+                    sessionUserId: 'immutable-idam-user-id',
+                    cachedIdamDetails: {email: 'user@example.com', id: 'different-idam-user-id', roles: [role]},
+                    freshIdamDetails: {email: 'user@example.com', id: 'immutable-idam-user-id', roles: [role]},
+                    expectedIdamGetCalls: 0
+                },
+                {
+                    name: 'fresh immutable ID mismatch',
+                    requestToken: tokenA,
+                    sessionAuthToken: tokenA,
+                    sessionUserId: 'immutable-idam-user-id',
+                    cachedIdamDetails: null,
+                    freshIdamDetails: {email: 'user@example.com', id: 'different-idam-user-id', roles: [role]},
+                    expectedIdamGetCalls: 1
+                }
+            ];
 
-            security = new SecurityStub(loginUrl);
-            security._storeAuthenticatedUserInSession = sinon.stub();
-            security._hasAuthorisedRole = sinon.stub().returns(true);
-
-            protectAuthenticatedRoute = security.protectAuthenticatedRoute(role);
-            protectAuthenticatedRoute(req, res, next);
-
-            promise
-                .then(() => {
-                    expect(cacheSetStub.calledOnce).to.equal(true);
-                    done();
-                })
-                .catch((err) => {
-                    done(err);
+            for (const scenario of scenarios) {
+                const tokenHash = crypto.createHash('sha256').update(scenario.requestToken).digest('hex');
+                const cacheEntries = {};
+                if (scenario.cachedIdamDetails) {
+                    cacheEntries[tokenHash] = scenario.cachedIdamDetails;
+                }
+                const idamGetStub = sinon.stub().resolves(scenario.freshIdamDetails);
+                const {
+                    scenarioSecurity,
+                    cacheSetStub,
+                    idamDeleteStub,
+                    ownershipValidationStub
+                } = buildCachingSecurity({
+                    idamGetStub,
+                    cacheEntries
                 });
+
+                const scenarioRequest = buildCachingRequest(scenario.requestToken, {
+                    regId: 'user@example.com',
+                    idamUserId: scenario.sessionUserId,
+                    authToken: scenario.sessionAuthToken
+                });
+                const scenarioResponse = buildCachingResponse();
+                const scenarioNext = sinon.spy();
+                const scenarioProtectedRoute = scenarioSecurity.protectAuthenticatedRoute(role);
+
+                await scenarioProtectedRoute(scenarioRequest, scenarioResponse, scenarioNext);
+
+                expect(idamGetStub.callCount, scenario.name).to.equal(scenario.expectedIdamGetCalls);
+                sinon.assert.notCalled(idamDeleteStub);
+                sinon.assert.calledTwice(scenarioResponse.clearCookie);
+                sinon.assert.calledWith(scenarioResponse.clearCookie, IDAM_ACCESS_TOKEN_COOKIE);
+                sinon.assert.calledWith(scenarioResponse.clearCookie, expressSessionCookie);
+                sinon.assert.calledOnce(scenarioResponse.redirect);
+                expect(scenarioRequest.cookies, scenario.name).to.equal(undefined);
+                expect(scenarioRequest.session, scenario.name).to.equal(undefined);
+                expect(scenarioRequest.sessionID, scenario.name).to.equal(undefined);
+                expect(scenarioRequest.sessionStore, scenario.name).to.equal(undefined);
+                sinon.assert.notCalled(ownershipValidationStub);
+                sinon.assert.notCalled(scenarioSecurity._hasAuthorisedRole);
+                sinon.assert.notCalled(scenarioNext);
+                sinon.assert.notCalled(cacheSetStub);
+                expect(scenarioResponse.redirect.firstCall.args[0], scenario.name).to.equal(302);
+            }
         });
     });
 
@@ -1035,13 +1142,12 @@ describe('Security component', () => {
             });
         });
 
-        it('continues authorisation when ownership enforcement is disabled and idamUserId is missing', (done) => {
-            req.session = {expires: expiresTime, language: 'en'};
+        it('continues authorisation when ownership enforcement is disabled', async () => {
+            req.session = {expires: expiresTime, language: 'en', authToken: token};
             req.sessionID = 'current-session-id';
             req.sessionStore = {};
             req.cookies[IDAM_ACCESS_TOKEN_COOKIE] = token;
             req.protocol = 'http';
-            security._getIdamDetails = sinon.stub().resolves({roles: [role]});
             security._reauthenticateUser = sinon.stub().resolves(false);
             security._hasAuthorisedRole = sinon.stub().returns(true);
             security.sessionConcurrency = {
@@ -1049,15 +1155,48 @@ describe('Security component', () => {
                 activateLatestSession: sinon.stub().resolves()
             };
 
-            protectAuthenticatedRoute(req, res, next);
+            await protectAuthenticatedRoute(req, res, next);
 
-            checkAsync(() => {
-                sinon.assert.calledWith(security.sessionConcurrency.validateCurrentOwnerAndRefreshTtl, req.sessionStore, undefined, 'current-session-id');
-                sinon.assert.notCalled(security._reauthenticateUser);
-                sinon.assert.calledWith(security._hasAuthorisedRole, [role], role);
-                sinon.assert.calledOnceWithExactly(next);
-                done();
+            sinon.assert.calledWith(security.sessionConcurrency.validateCurrentOwnerAndRefreshTtl, req.sessionStore, 'immutable-idam-user-id', 'current-session-id');
+            sinon.assert.notCalled(security._reauthenticateUser);
+            sinon.assert.calledWith(security._hasAuthorisedRole, [role, 'citizen'], role);
+            sinon.assert.calledOnceWithExactly(next);
+        });
+
+        it('passes missing fresh immutable ID to next(error) before ownership validation when ownership enforcement is disabled', async () => {
+            req.session = {expires: expiresTime, language: 'en', authToken: token};
+            req.sessionID = 'current-session-id';
+            req.sessionStore = {};
+            req.cookies[IDAM_ACCESS_TOKEN_COOKIE] = token;
+            req.protocol = 'http';
+            const cacheSetStub = sinon.stub();
+            security.idamDetailsCache = {
+                get: sinon.stub().returns(undefined),
+                set: cacheSetStub
+            };
+            const revert = Security.__set__('IdamSession', class {
+                get() {
+                    return Promise.resolve({email: 'user@example.com', roles: [role]});
+                }
             });
+            security._hasAuthorisedRole = sinon.stub().returns(true);
+            security.sessionConcurrency = {
+                validateCurrentOwnerAndRefreshTtl: sinon.stub().resolves(SessionOwnershipStatusEnum.getNotEnforced()),
+                activateLatestSession: sinon.stub().resolves()
+            };
+
+            try {
+                await protectAuthenticatedRoute(req, res, next);
+
+                sinon.assert.calledOnce(next);
+                expect(next.firstCall.args[0]).to.be.instanceOf(Error);
+                expect(next.firstCall.args[0].message).to.equal('IDAM details response did not include a user ID.');
+                sinon.assert.notCalled(security.sessionConcurrency.validateCurrentOwnerAndRefreshTtl);
+                sinon.assert.notCalled(security._hasAuthorisedRole);
+                sinon.assert.notCalled(cacheSetStub);
+            } finally {
+                revert();
+            }
         });
 
         it('denies access with unverifiable role-authorisation status when IDAM roles are missing or malformed', async () => {
@@ -1191,35 +1330,85 @@ describe('Security component', () => {
             });
         });
 
-        it('persists cached immutable IDAM ID before ownership validation', (done) => {
-            req.session = {expires: expiresTime, language: 'en', regId: 'cached-user@example.com'};
-            req.sessionID = 'current-session-id';
-            req.sessionStore = {};
-            req.cookies[IDAM_ACCESS_TOKEN_COOKIE] = token;
-            req.protocol = 'http';
-            security.idamDetailsCache = {
-                get: sinon.stub().withArgs('cached-user@example.com').returns({
+        it('fetches fresh IDAM details before ownership validation when immutable ID or trusted token is missing', async () => {
+            const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+            const scenarios = [
+                {
+                    name: 'missing immutable ID',
+                    session: {expires: expiresTime, language: 'en', regId: 'cached-user@example.com', authToken: token},
+                    freshIdamDetails: {
+                        email: 'cached-user@example.com',
+                        id: 'fresh-immutable-id',
+                        roles: [role]
+                    },
+                    expectedValidatedUserId: 'fresh-immutable-id'
+                },
+                {
+                    name: 'missing trusted session token',
+                    session: {
+                        expires: expiresTime,
+                        language: 'en',
+                        regId: 'cached-user@example.com',
+                        idamUserId: 'cached-immutable-id'
+                    },
+                    freshIdamDetails: {
+                        email: 'cached-user@example.com',
+                        id: 'cached-immutable-id',
+                        roles: [role]
+                    },
+                    expectedValidatedUserId: 'cached-immutable-id'
+                }
+            ];
+            const getIdamStub = sinon.stub();
+            Security.__set__('IdamSession', class {
+                get() {
+                    return getIdamStub();
+                }
+            });
+
+            for (const scenario of scenarios) {
+                getIdamStub.resolves(scenario.freshIdamDetails);
+                req.session = {...scenario.session};
+                req.sessionID = 'current-session-id';
+                req.sessionStore = {};
+                req.cookies[IDAM_ACCESS_TOKEN_COOKIE] = token;
+                req.protocol = 'http';
+                res = {
+                    render: sinon.spy(),
+                    redirect: sinon.spy(),
+                    status: sinon.spy(),
+                    cookie: sinon.spy(),
+                    clearCookie: sinon.spy()
+                };
+                next = sinon.spy();
+                const cacheGetStub = sinon.stub().withArgs(tokenHash).returns({
                     email: 'cached-user@example.com',
                     id: 'cached-immutable-id',
                     roles: [role]
-                })
-            };
-            security.sessionConcurrency = {
-                validateCurrentOwnerAndRefreshTtl: sinon.stub().callsFake(() => {
-                    expect(req.session.idamUserId).to.equal('cached-immutable-id');
+                });
+                const cacheSetStub = sinon.stub();
+                const ownershipValidationStub = sinon.stub().callsFake(() => {
+                    expect(req.session.idamUserId, scenario.name).to.equal(scenario.expectedValidatedUserId);
                     return Promise.resolve(SessionOwnershipStatusEnum.getCurrent());
-                }),
-                activateLatestSession: sinon.stub().resolves()
-            };
+                });
+                security.idamDetailsCache = {
+                    get: cacheGetStub,
+                    set: cacheSetStub
+                };
+                security.sessionConcurrency = {
+                    validateCurrentOwnerAndRefreshTtl: ownershipValidationStub,
+                    activateLatestSession: sinon.stub().resolves()
+                };
 
-            protectAuthenticatedRoute(req, res, next);
+                await protectAuthenticatedRoute(req, res, next);
 
-            checkAsync(() => {
-                sinon.assert.calledWith(security.sessionConcurrency.validateCurrentOwnerAndRefreshTtl, req.sessionStore, 'cached-immutable-id', 'current-session-id');
-                expect(req.session.regId).to.equal('cached-user@example.com');
+                sinon.assert.notCalled(cacheGetStub);
+                sinon.assert.calledWith(cacheSetStub, tokenHash, scenario.freshIdamDetails);
+                sinon.assert.calledWith(ownershipValidationStub, req.sessionStore, scenario.expectedValidatedUserId, 'current-session-id');
+                expect(req.session.regId, scenario.name).to.equal('cached-user@example.com');
                 sinon.assert.calledOnceWithExactly(next);
-                done();
-            });
+            }
+            sinon.assert.calledTwice(getIdamStub);
         });
 
         it('passes ownership validation failures to next and cannot fall through to authorisation', (done) => {

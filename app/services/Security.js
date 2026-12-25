@@ -8,6 +8,7 @@ const FormatUrl = require('app/utils/FormatUrl');
 const loggerRaw = require('app/components/logger');
 const URL = require('url');
 const {v4: UUID} = require('uuid');
+const crypto = require('crypto');
 const IdamSession = require('app/services/IdamSession');
 const Oauth2Token = require('app/services/Oauth2Token');
 const SessionConcurrency = require('app/services/SessionConcurrency');
@@ -208,11 +209,28 @@ class Security {
     }
 
     _getIdamDetails(req, res, idamAccessToken) {
-        const cachedIdamDetails = this.idamDetailsCache && req.session.regId && this.idamDetailsCache.get(req.session.regId);
-        if (cachedIdamDetails) {
-            req.log.debug('Using cached IDAM user details.');
-            this._storeAuthenticatedUserInSession(req, cachedIdamDetails);
-            return Promise.resolve(cachedIdamDetails);
+        const hasTrustedSessionToken = Boolean(req.session?.authToken);
+        const isConflictingSessionToken = hasTrustedSessionToken && req.session.authToken !== idamAccessToken;
+        if (isConflictingSessionToken) {
+            return this._reauthenticateUser(req, res, {skipRemoteIdamInvalidation: true}).then(() => null);
+        }
+        const tokenCacheKey = this.idamDetailsCache
+            ? crypto.createHash('sha256').update(String(idamAccessToken)).digest('hex')
+            : undefined;
+
+        const hasImmutableSessionId = Boolean(req.session && req.session.idamUserId);
+        const canReuseCachedIdamDetails = Boolean(this.idamDetailsCache && hasTrustedSessionToken && hasImmutableSessionId);
+        if (canReuseCachedIdamDetails) {
+            const cachedIdamDetails = this.idamDetailsCache.get(tokenCacheKey);
+            // Email values can overlap across stale sessions, so cache reuse must stay bound to the authenticated token and immutable ID.
+            if (cachedIdamDetails && cachedIdamDetails.id !== req.session.idamUserId) {
+                return this._reauthenticateUser(req, res, {skipRemoteIdamInvalidation: true}).then(() => null);
+            }
+            if (cachedIdamDetails) {
+                req.log.debug('Using cached IDAM user details.');
+                this._storeAuthenticatedUserInSession(req, cachedIdamDetails);
+                return Promise.resolve(cachedIdamDetails);
+            }
         }
 
         const idamSession = new IdamSession(config.services.idam.apiUrl, req.sessionID);
@@ -229,17 +247,24 @@ class Security {
                     }
                     throw idamDetails;
                 }
+                if (!idamDetails.id) {
+                    throw new Error('IDAM details response did not include a user ID.');
+                }
+                if (hasImmutableSessionId && idamDetails.id !== req.session.idamUserId) {
+                    return this._reauthenticateUser(req, res, {skipRemoteIdamInvalidation: true}).then(() => null);
+                }
                 req.log.debug('Extending session for active user.');
                 this._storeAuthenticatedUserInSession(req, idamDetails);
                 if (this.idamDetailsCache) {
                     req.log.debug('Caching IDAM user details.');
-                    this.idamDetailsCache.set(req.session.regId, idamDetails);
+                    this.idamDetailsCache.set(tokenCacheKey, idamDetails);
                 }
                 return idamDetails;
             });
     }
 
-    _reauthenticateUser(req, res) {
+    _reauthenticateUser(req, res, options = {}) {
+        const skipRemoteIdamInvalidation = options.skipRemoteIdamInvalidation === true;
         // Capture language and token before local cleanup so reauthentication can resume with the right context.
         const language = req.session && req.session.language ? req.session.language : 'en';
         const idamAccessToken = req.cookies && req.cookies[IDAM_ACCESS_TOKEN_COOKIE];
@@ -272,7 +297,7 @@ class Security {
 
         // Remote invalidation may fail, but local session/cookie cleanup always completes before redirecting to IDAM sign-in.
         let idamInvalidationPromise = Promise.resolve();
-        if (idamAccessToken) {
+        if (idamAccessToken && !skipRemoteIdamInvalidation) {
             this._logLifecycle(req, 'remote_idam_invalidation_attempted');
             idamInvalidationPromise = idamSession.delete(idamAccessToken)
                 .then(result => {

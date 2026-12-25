@@ -43,6 +43,7 @@ exports.init = function (isA11yTest = false, a11yTestSession = {}, ftValue) {
     const port = config.app.port;
     const releaseVersion = packageJson.version;
     const useIDAM = config.app.useIDAM.toLowerCase();
+    const idamLoginOrigin = new URL(config.services.idam.loginUrl).origin;
     const security = new Security(config.services.idam.loginUrl);
     const inviteSecurity = new InviteSecurity();
 
@@ -182,7 +183,9 @@ exports.init = function (isA11yTest = false, a11yTestSession = {}, ftValue) {
             formAction: [
                 '\'self\'',
                 config.services.equalityAndDiversity.url,
-                config.services.payment.externalUrl
+                config.services.payment.externalUrl,
+                // Invalid-session form POSTs redirect (303) to IDAM sign-in, so this trusted origin must be allowed.
+                idamLoginOrigin
             ],
             frameSrc: [
                 '\'self\'',
@@ -290,7 +293,23 @@ exports.init = function (isA11yTest = false, a11yTestSession = {}, ftValue) {
         next();
     });
 
-    app.use(config.services.idam.probate_oauth_callback_path, security.oAuth2CallbackEndpoint());
+    app.use(config.services.idam.probate_oauth_callback_path, security.handleIdamOAuthCallback());
+    const invitationPath = '/executors/invitation/:inviteId';
+    const intestacyInvitationPath = '/executors/intestacy-invitation/:inviteId';
+
+    // For IDAM-guarded routes, stale-session Security checks run before CSRF so posts from destroyed sessions reauthenticate via IDAM instead of EBADCSRFTOKEN.
+    if (useIDAM === 'true') {
+        const publicScreenerPages = normalizeNonIdamPages(config.publicScreenerPages).map(page => `/${page}`);
+        const nonIdamPages = normalizeNonIdamPages(config.nonIdamPages);
+        const idamPages = new RegExp(`/((?!${nonIdamPages.join('|')}).)*`);
+        const personalIdamRouter = express.Router();
+        // Only this explicit public-screener list gets stale-session recovery; all other nonIdamPages must remain public.
+        app.use(publicScreenerPages, security.guardPublicScreenerSession());
+        // Skip personal IDAM sign-in because invitation links and co-applicant routes use their own verification process.
+        personalIdamRouter.get([invitationPath, intestacyInvitationPath], (req, res, next) => next('router'));
+        personalIdamRouter.use(idamPages, security.protectAuthenticatedRoute(config.services.idam.roles));
+        app.use(personalIdamRouter);
+    }
 
     const {
         csrfSynchronisedProtection,
@@ -326,13 +345,10 @@ exports.init = function (isA11yTest = false, a11yTestSession = {}, ftValue) {
     });
 
     app.post('*', sanitizeRequestBody);
-
-    app.get('/executors/invitation/:inviteId', inviteSecurity.verify());
-    app.get('/executors/intestacy-invitation/:inviteId', inviteSecurity.verifyIntestacy());
+    app.get(invitationPath, inviteSecurity.verify());
+    app.get(intestacyInvitationPath, inviteSecurity.verifyIntestacy());
     app.use('/co-applicant-*', inviteSecurity.checkCoApplicant(useIDAM));
     app.use('/intestacy-co-applicant-*', inviteSecurity.checkCoApplicant(useIDAM));
-    app.use('/executors-additional-invite', additionalInvite);
-    app.use('/declaration', declaration);
 
     app.use((req, res, next) => {
         res.locals.launchDarkly = {};
@@ -345,10 +361,10 @@ exports.init = function (isA11yTest = false, a11yTestSession = {}, ftValue) {
 
     app.use(featureToggles);
 
+    app.use('/executors-additional-invite', additionalInvite);
+    app.use('/declaration', declaration);
+
     if (useIDAM === 'true') {
-        const nonIdamPages = normalizeNonIdamPages(config.nonIdamPages);
-        const idamPages = new RegExp(`/((?!${nonIdamPages.join('|')}).)*`);
-        app.use(idamPages, security.protect(config.services.idam.roles));
         app.use('/', routes);
     } else {
         app.use('/', (req, res, next) => {

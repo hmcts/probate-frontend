@@ -159,14 +159,14 @@ describe('Security component', () => {
             const tokenAHash = crypto.createHash('sha256').update(tokenA).digest('hex');
             sinon.assert.calledWith(cacheSetStub, tokenAHash, sinon.match.has('id', 'immutable-idam-user-id'));
             sinon.assert.calledOnce(idamGetStub);
-            sinon.assert.calledOnce(nextTokenA);
+            sinon.assert.calledOnceWithExactly(nextTokenA);
 
             nextTokenA.resetHistory();
             await protectAuthenticatedRoute(reqTokenA, resTokenA, nextTokenA);
 
             sinon.assert.calledOnce(idamGetStub);
             sinon.assert.calledWith(cacheGetStub, tokenAHash);
-            sinon.assert.calledOnce(nextTokenA);
+            sinon.assert.calledOnceWithExactly(nextTokenA);
 
             const reqTokenB = buildCachingRequest(tokenB);
             const resTokenB = buildCachingResponse();
@@ -177,7 +177,7 @@ describe('Security component', () => {
             sinon.assert.calledWith(cacheGetStub, tokenBHash);
             sinon.assert.calledWith(cacheSetStub, tokenBHash, sinon.match.has('id', 'immutable-idam-user-id'));
             sinon.assert.calledTwice(idamGetStub);
-            sinon.assert.calledOnce(nextTokenB);
+            sinon.assert.calledOnceWithExactly(nextTokenB);
         });
 
         it('reauthenticates on conflicting tokens or immutable ID mismatches without ownership refresh', async () => {

@@ -501,27 +501,32 @@ describe('security', () => {
     it('allows invitation GET routes without personal-IDAM ownership validation', async () => {
         const originalUseIDAM = config.app.useIDAM;
         const originalUseCSRFProtection = config.app.useCSRFProtection;
-        config.app.useIDAM = 'true';
-        config.app.useCSRFProtection = 'true';
-        const standardInvitationHandlerSpy = sinon.spy();
-        const intestacyInvitationHandlerSpy = sinon.spy();
-        const verifyStandardStub = sinon.stub(InviteLink.prototype, 'verify')
-            .callsFake(() => (req, res) => {
-                standardInvitationHandlerSpy();
-                return res.status(200).send('standard invitation verified');
-            });
-        const verifyIntestacyStub = sinon.stub(InviteLink.prototype, 'verifyIntestacy')
-            .callsFake(() => (req, res) => {
-                intestacyInvitationHandlerSpy();
-                return res.status(200).send('intestacy invitation verified');
-            });
-        const validateCurrentOwnerAndRefreshTtlStub = sinon.stub(SessionConcurrency.prototype, 'validateCurrentOwnerAndRefreshTtl')
-            .resolves(SessionOwnershipStatusEnum.getCurrent());
+        let sandbox;
+        let testError;
+        let cleanupError;
 
-        const server = app.init();
-        const retainedServer = registerOwnedServer(server.http);
-        const agent = request.agent(retainedServer);
         try {
+            sandbox = sinon.createSandbox();
+            config.app.useIDAM = 'true';
+            config.app.useCSRFProtection = 'true';
+            const standardInvitationHandlerSpy = sandbox.spy();
+            const intestacyInvitationHandlerSpy = sandbox.spy();
+            const validateCurrentOwnerAndRefreshTtlStub = sandbox.stub(SessionConcurrency.prototype, 'validateCurrentOwnerAndRefreshTtl')
+                .resolves(SessionOwnershipStatusEnum.getCurrent());
+            sandbox.stub(InviteLink.prototype, 'verify')
+                .callsFake(() => (req, res) => {
+                    standardInvitationHandlerSpy();
+                    return res.status(200).send('standard invitation verified');
+                });
+            sandbox.stub(InviteLink.prototype, 'verifyIntestacy')
+                .callsFake(() => (req, res) => {
+                    intestacyInvitationHandlerSpy();
+                    return res.status(200).send('intestacy invitation verified');
+                });
+
+            const server = app.init();
+            const retainedServer = registerOwnedServer(server.http);
+            const agent = request.agent(retainedServer);
             const standardInvitationResponse = await agent.get('/executors/invitation/abc123')
                 .expect(200);
             const intestacyInvitationResponse = await agent.get('/executors/intestacy-invitation/xyz789')
@@ -531,42 +536,58 @@ describe('security', () => {
             sinon.assert.calledOnce(standardInvitationHandlerSpy);
             sinon.assert.calledOnce(intestacyInvitationHandlerSpy);
             sinon.assert.notCalled(validateCurrentOwnerAndRefreshTtlStub);
+        } catch (err) {
+            testError = err;
         } finally {
-            verifyStandardStub.restore();
-            verifyIntestacyStub.restore();
-            validateCurrentOwnerAndRefreshTtlStub.restore();
+            if (sandbox) {
+                try {
+                    sandbox.restore();
+                } catch (err) {
+                    cleanupError = cleanupError || err;
+                }
+            }
             config.app.useIDAM = originalUseIDAM;
             config.app.useCSRFProtection = originalUseCSRFProtection;
+        }
+        if (testError) {
+            throw testError;
+        }
+        if (cleanupError) {
+            throw cleanupError;
         }
     }).timeout(5000);
 
     it('applies personal-IDAM protection to invitation POST requests and extra path segments', async () => {
         const originalUseIDAM = config.app.useIDAM;
         const originalUseCSRFProtection = config.app.useCSRFProtection;
-        config.app.useIDAM = 'true';
-        config.app.useCSRFProtection = 'true';
-        const standardInvitationHandlerSpy = sinon.spy();
-        const intestacyInvitationHandlerSpy = sinon.spy();
-        const verifyStandardStub = sinon.stub(InviteLink.prototype, 'verify')
-            .callsFake(() => (req, res) => {
-                standardInvitationHandlerSpy();
-                return res.status(200).send('standard invitation verified');
-            });
-        const verifyIntestacyStub = sinon.stub(InviteLink.prototype, 'verifyIntestacy')
-            .callsFake(() => (req, res) => {
-                intestacyInvitationHandlerSpy();
-                return res.status(200).send('intestacy invitation verified');
-            });
-
-        const server = app.init();
-        const retainedServer = registerOwnedServer(server.http);
-        const agent = request.agent(retainedServer);
-        const invitationRoutes = [
-            '/executors/invitation/abc123',
-            '/executors/intestacy-invitation/xyz789'
-        ];
+        let sandbox;
+        let testError;
+        let cleanupError;
 
         try {
+            sandbox = sinon.createSandbox();
+            config.app.useIDAM = 'true';
+            config.app.useCSRFProtection = 'true';
+            const standardInvitationHandlerSpy = sandbox.spy();
+            const intestacyInvitationHandlerSpy = sandbox.spy();
+            sandbox.stub(InviteLink.prototype, 'verify')
+                .callsFake(() => (req, res) => {
+                    standardInvitationHandlerSpy();
+                    return res.status(200).send('standard invitation verified');
+                });
+            sandbox.stub(InviteLink.prototype, 'verifyIntestacy')
+                .callsFake(() => (req, res) => {
+                    intestacyInvitationHandlerSpy();
+                    return res.status(200).send('intestacy invitation verified');
+                });
+
+            const server = app.init();
+            const retainedServer = registerOwnedServer(server.http);
+            const agent = request.agent(retainedServer);
+            const invitationRoutes = [
+                '/executors/invitation/abc123',
+                '/executors/intestacy-invitation/xyz789'
+            ];
             for (const route of invitationRoutes) {
                 const postResponse = await agent.post(route)
                     .type('form')
@@ -581,35 +602,52 @@ describe('security', () => {
 
             sinon.assert.notCalled(standardInvitationHandlerSpy);
             sinon.assert.notCalled(intestacyInvitationHandlerSpy);
+        } catch (err) {
+            testError = err;
         } finally {
-            verifyStandardStub.restore();
-            verifyIntestacyStub.restore();
+            if (sandbox) {
+                try {
+                    sandbox.restore();
+                } catch (err) {
+                    cleanupError = cleanupError || err;
+                }
+            }
             config.app.useIDAM = originalUseIDAM;
             config.app.useCSRFProtection = originalUseCSRFProtection;
+        }
+        if (testError) {
+            throw testError;
+        }
+        if (cleanupError) {
+            throw cleanupError;
         }
     }).timeout(5000);
 
     it('runs co-applicant invitation middleware after CSRF and sanitisation without personal-IDAM ownership checks', async () => {
         const originalUseIDAM = config.app.useIDAM;
         const originalUseCSRFProtection = config.app.useCSRFProtection;
-        config.app.useIDAM = 'true';
-        config.app.useCSRFProtection = 'true';
-        const capturedBodies = [];
-        const coApplicantMiddlewareStub = sinon.stub(InviteLink.prototype, 'checkCoApplicant')
-            .callsFake(() => (req, res) => {
-                capturedBodies.push({originalUrl: req.originalUrl, body: {...req.body}});
-                return res.status(204).send('co-applicant invitation middleware reached');
-            });
-        const handlePostSpy = sinon.spy(UIStepRunner.prototype, 'handlePost');
-        const validateCurrentOwnerAndRefreshTtlStub = sinon.stub(SessionConcurrency.prototype, 'validateCurrentOwnerAndRefreshTtl')
-            .resolves(SessionOwnershipStatusEnum.getCurrent());
-
-        const server = app.init();
-        const retainedServer = registerOwnedServer(server.http);
-        const agent = request.agent(retainedServer);
-        const coApplicantPostRoutes = ['/co-applicant-agree-page', '/intestacy-co-applicant-agree-page'];
+        let sandbox;
+        let testError;
+        let cleanupError;
 
         try {
+            sandbox = sinon.createSandbox();
+            config.app.useIDAM = 'true';
+            config.app.useCSRFProtection = 'true';
+            const capturedBodies = [];
+            const validateCurrentOwnerAndRefreshTtlStub = sandbox.stub(SessionConcurrency.prototype, 'validateCurrentOwnerAndRefreshTtl')
+                .resolves(SessionOwnershipStatusEnum.getCurrent());
+            const handlePostSpy = sandbox.spy(UIStepRunner.prototype, 'handlePost');
+            const coApplicantMiddlewareStub = sandbox.stub(InviteLink.prototype, 'checkCoApplicant')
+                .callsFake(() => (req, res) => {
+                    capturedBodies.push({originalUrl: req.originalUrl, body: {...req.body}});
+                    return res.status(204).send('co-applicant invitation middleware reached');
+                });
+
+            const server = app.init();
+            const retainedServer = registerOwnedServer(server.http);
+            const agent = request.agent(retainedServer);
+            const coApplicantPostRoutes = ['/co-applicant-agree-page', '/intestacy-co-applicant-agree-page'];
             for (const route of coApplicantPostRoutes) {
                 await agent.post(route)
                     .type('form')
@@ -634,12 +672,24 @@ describe('security', () => {
                 expect(body.firstName).to.equal('Invite');
                 expect(body.lastName).to.equal('Join');
             });
+        } catch (err) {
+            testError = err;
         } finally {
-            coApplicantMiddlewareStub.restore();
-            handlePostSpy.restore();
-            validateCurrentOwnerAndRefreshTtlStub.restore();
+            if (sandbox) {
+                try {
+                    sandbox.restore();
+                } catch (err) {
+                    cleanupError = cleanupError || err;
+                }
+            }
             config.app.useIDAM = originalUseIDAM;
             config.app.useCSRFProtection = originalUseCSRFProtection;
+        }
+        if (testError) {
+            throw testError;
+        }
+        if (cleanupError) {
+            throw cleanupError;
         }
     }).timeout(8000);
 

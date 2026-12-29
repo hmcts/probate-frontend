@@ -15,6 +15,7 @@ describe('RemoveExecutor', () => {
                 params: ['2'],
                 session: {
                     form: {
+                        ccdCase: {id: 12345},
                         executors: {
                             list: [
                                 {fullName: 'Applicant Name', isApplicant: true},
@@ -40,7 +41,8 @@ describe('RemoveExecutor', () => {
             expect(req.session.removeExecutorConfirmation).to.deep.equal({
                 selectionKey: ctx.removeExecutorSelectionKey,
                 index: 2,
-                executorFullName: 'Executor Two'
+                executorFullName: 'Executor Two',
+                caseId: 12345
             });
         });
 
@@ -50,6 +52,7 @@ describe('RemoveExecutor', () => {
                 params: ['1'],
                 session: {
                     form: {
+                        ccdCase: {id: 12345},
                         executors: {
                             list: [
                                 {fullName: 'Applicant Name', isApplicant: true},
@@ -72,6 +75,7 @@ describe('RemoveExecutor', () => {
                 params: ['1'],
                 session: {
                     form: {
+                        ccdCase: {id: 12345},
                         executors: {
                             removeExecutor: 'optionYes',
                             list: [
@@ -82,7 +86,7 @@ describe('RemoveExecutor', () => {
                     }
                 },
                 body: {
-                    removeExecutorSelectionKey: '1:Executor One'
+                    removeExecutorSelectionKey: 'some-key'
                 }
             };
 
@@ -139,6 +143,22 @@ describe('RemoveExecutor', () => {
                 href: '#removeExecutor',
                 msg: content.errors.removeExecutor.invalidExecutor
             }]);
+        });
+
+        it('should reject valid token when case id has changed', () => {
+            const activeConfirmation = {
+                selectionKey: 'uuid-token',
+                index: 1,
+                executorFullName: 'Executor One',
+                caseId: 111
+            };
+            const ctx = {
+                ccdCase: {id: 222},
+                list: [{fullName: 'Applicant Name', isApplicant: true}, {fullName: 'Executor One'}],
+                validatedIndex: 1,
+                removeExecutor: 'optionYes'
+            };
+            expect(RemoveExecutor.hasValidSelection(activeConfirmation, 'uuid-token', ctx)).to.equal(false);
         });
     });
 
@@ -271,6 +291,28 @@ describe('RemoveExecutor', () => {
                 expect(isValid).to.equal(false);
                 expect(errors[0].msg).to.equal(content.errors.removeExecutor.invalidExecutor);
             });
+        });
+
+        it('should handle missing executor list safely', () => {
+            const ctx = {
+                list: undefined,
+                validatedIndex: 1,
+                hasValidSelection: true,
+                removeExecutor: 'optionYes'
+            };
+            const [isValid] = RemoveExecutor.validate(ctx, {}, 'en');
+            expect(isValid).to.equal(false);
+        });
+
+        it('should handle empty executor list safely', () => {
+            const ctx = {
+                list: [],
+                validatedIndex: 1,
+                hasValidSelection: true,
+                removeExecutor: 'optionYes'
+            };
+            const [isValid] = RemoveExecutor.validate(ctx, {}, 'en');
+            expect(isValid).to.equal(false);
         });
     });
 

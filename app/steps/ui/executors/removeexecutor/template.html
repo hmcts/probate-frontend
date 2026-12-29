@@ -4,41 +4,42 @@
 {% from "govuk/components/button/macro.njk" import govukButton %}
 
 {% block form_content %}
-    <input type="hidden" name="removeExecutorSelectionKey" value="{{ fields.removeExecutorSelectionKey.value if fields.removeExecutorSelectionKey else '' }}">
-    {{ govukRadios({
-        classes: "govuk-radios--inline",
-        idPrefix: "removeExecutor",
-        name: "removeExecutor",
-        fieldset: {
-            legend: {
-                text: content.question | replace("{executorFullName}", (fields.executorFullName.value if fields.executorFullName else ''))| safe,
-                isPageHeading: true,
-                classes: "govuk-fieldset__legend--l"
-            }
-        },
-        errorMessage: { text: fields.removeExecutor.errorMessage | replace("{executorFullName}", (fields.executorFullName.value if fields.executorFullName else ''))| safe } if fields.removeExecutor.errorMessage,
-        items: [
-            {
-                value: "optionYes",
-                text: content["optionYes"] | safe,
-                checked: true if fields.removeExecutor.value == "optionYes"
-            },
-            {
-                value: "optionNo",
-                text: content["optionNo"] | safe,
-                checked: true if fields.removeExecutor.value == "optionNo"
-            }
-        ]
-    }) }}
-
-    <div class="govuk-form-group">
-        {{ govukButton({
-            text: common.saveAndContinue | safe,
-            preventDoubleClick: true
-        }) }}
-    </div>
     {% if fields.showRecoveryRoute and fields.showRecoveryRoute.value %}
         <p class="govuk-body">{{ content.recoveryMessage | safe }}</p>
+    {% else %}
+        <input type="hidden" name="removeExecutorSelectionKey" value="{{ fields.removeExecutorSelectionKey.value if fields.removeExecutorSelectionKey else '' }}">
+        {{ govukRadios({
+            classes: "govuk-radios--inline",
+            idPrefix: "removeExecutor",
+            name: "removeExecutor",
+            fieldset: {
+                legend: {
+                    text: content.question | replace("{executorFullName}", (fields.executorFullName.value if fields.executorFullName else ''))| safe,
+                    isPageHeading: true,
+                    classes: "govuk-fieldset__legend--l"
+                }
+            },
+            errorMessage: { text: fields.removeExecutor.errorMessage | replace("{executorFullName}", (fields.executorFullName.value if fields.executorFullName else ''))| safe } if fields.removeExecutor.errorMessage,
+            items: [
+                {
+                    value: "optionYes",
+                    text: content["optionYes"] | safe,
+                    checked: true if fields.removeExecutor.value == "optionYes"
+                },
+                {
+                    value: "optionNo",
+                    text: content["optionNo"] | safe,
+                    checked: true if fields.removeExecutor.value == "optionNo"
+                }
+            ]
+        }) }}
+
+        <div class="govuk-form-group">
+            {{ govukButton({
+                text: common.saveAndContinue | safe,
+                preventDoubleClick: true
+            }) }}
+        </div>
     {% endif %}
 {% endblock %}
 

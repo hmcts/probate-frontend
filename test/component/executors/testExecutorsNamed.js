@@ -451,6 +451,65 @@ describe('remove-executor', () => {
                                         done();
                                     });
                             });
+
+                            it('test stale confirmation from another application is rejected', (done) => {
+                                const appAUrl = '/executor-names/remove/1';
+                                const appASession = JSON.parse(JSON.stringify(sessionData));
+                                appASession.ccdCase.id = 1111111111111111;
+                                appASession.executors.list = [
+                                    {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
+                                    {'fullName': 'Alex Executor', 'isApplying': false}
+                                ];
+                                const appBSession = JSON.parse(JSON.stringify(sessionData));
+                                appBSession.ccdCase.id = 2222222222222222;
+                                appBSession.executors.list = [
+                                    {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
+                                    {'fullName': 'Alex Executor', 'isApplying': false}
+                                ];
+
+                                testWrapper.agent.post('/prepare-session/form')
+                                    .send(appASession)
+                                    .end(() => {
+                                        testWrapper.agent.get(appAUrl).expect(200).end((appAErr, appAResponse) => {
+                                            if (appAErr) {
+                                                done(appAErr);
+                                                return;
+                                            }
+                                            const appASelectionKey = getSelectionKeyFromPage(appAResponse.text);
+                                            testWrapper.agent.post('/prepare-session/form')
+                                                .send(appBSession)
+                                                .end(() => {
+                                                    testWrapper.agent.post(appAUrl)
+                                                        .type('form')
+                                                        .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: appASelectionKey})
+                                                        .expect(200)
+                                                        .end((submitErr, submitResponse) => {
+                                                            if (submitErr) {
+                                                                done(submitErr);
+                                                                return;
+                                                            }
+                                                            if (!submitResponse.text.includes('problem with the executor you are trying to remove')) {
+                                                                done(new Error('Expected stale confirmation to be rejected after application switch'));
+                                                                return;
+                                                            }
+                                                            testWrapper.agent.get('/executors-named')
+                                                                .expect('Content-type', /html/)
+                                                                .end((finalErr, finalResponse) => {
+                                                                    if (finalErr) {
+                                                                        done(finalErr);
+                                                                        return;
+                                                                    }
+                                                                    if (!finalResponse.text.includes('Alex Executor')) {
+                                                                        done(new Error('Expected switched application executor list to remain unchanged'));
+                                                                        return;
+                                                                    }
+                                                                    done();
+                                                                });
+                                                        });
+                                                });
+                                        });
+                                    });
+                            });
                     });
                 });
             });
@@ -538,6 +597,13 @@ describe('remove-executor', () => {
                                         done(firstErr);
                                         return;
                                     }
+                                    if (!firstResponse.text.includes('Return to') ||
+                                        !firstResponse.text.includes('My applications') ||
+                                        firstResponse.text.includes('name="removeExecutor"') ||
+                                        firstResponse.text.includes('name="removeExecutorSelectionKey"')) {
+                                        done(new Error('Expected first failed persistence response to show recovery guidance without actionable confirmation form'));
+                                        return;
+                                    }
                                     testWrapper.agent.post(selectedExecutorUrl)
                                         .type('form')
                                         .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: selectedExecutorKey})
@@ -555,9 +621,10 @@ describe('remove-executor', () => {
                                                 done(new Error('Expected recovery route to My applications after failed persistence retry'));
                                                 return;
                                             }
-                                            if (!secondResponse.text.includes('Fred Exec One') ||
+                                            if (secondResponse.text.includes('name="removeExecutor"') ||
+                                                secondResponse.text.includes('name="removeExecutorSelectionKey"') ||
                                                 secondResponse.text.includes('undefined')) {
-                                                done(new Error('Expected retry page to keep correct executor identity and never show undefined'));
+                                                done(new Error('Expected retry page to stay in recovery mode with no actionable confirmation form'));
                                                 return;
                                             }
                                             done();

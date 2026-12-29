@@ -12,7 +12,7 @@ describe('RemoveExecutor', () => {
         it('should include selected executor name without changing the list', () => {
             const req = {
                 method: 'GET',
-                params: [2],
+                params: ['2'],
                 session: {
                     form: {
                         executors: {
@@ -30,17 +30,24 @@ describe('RemoveExecutor', () => {
             const ctx = RemoveExecutor.getContextData(req);
 
             expect(ctx.executorFullName).to.equal('Executor Two');
+            expect(ctx.validatedIndex).to.equal(2);
+            expect(ctx.removeExecutorSelectionKey).to.equal('2:Executor Two');
             expect(ctx.list).to.deep.equal([
                 {fullName: 'Applicant Name', isApplicant: true},
                 {fullName: 'Executor One'},
                 {fullName: 'Executor Two'}
             ]);
+            expect(req.session.removeExecutorConfirmation).to.deep.equal({
+                selectionKey: '2:Executor Two',
+                index: 2,
+                executorFullName: 'Executor Two'
+            });
         });
 
         it('should remove stale removeExecutor answer when post body has no removeExecutor', () => {
             const req = {
                 method: 'POST',
-                params: [1],
+                params: ['1'],
                 session: {
                     form: {
                         executors: {
@@ -52,7 +59,9 @@ describe('RemoveExecutor', () => {
                         }
                     }
                 },
-                body: {}
+                body: {
+                    removeExecutorSelectionKey: '1:Executor One'
+                }
             };
 
             const ctx = RemoveExecutor.getContextData(req);
@@ -64,7 +73,8 @@ describe('RemoveExecutor', () => {
         it('should return required error when confirmation answer is missing', () => {
             const ctx = {
                 list: [{fullName: 'Applicant Name', isApplicant: true}, {fullName: 'Executor One'}],
-                index: 1
+                validatedIndex: 1,
+                hasValidSelection: true
             };
             const [isValid, errors] = RemoveExecutor.validate(ctx, {}, 'en');
 
@@ -79,7 +89,8 @@ describe('RemoveExecutor', () => {
         it('should return invalid error when confirmation answer has unexpected value', () => {
             const ctx = {
                 list: [{fullName: 'Applicant Name', isApplicant: true}, {fullName: 'Executor One'}],
-                index: 1,
+                validatedIndex: 1,
+                hasValidSelection: true,
                 removeExecutor: 'abc'
             };
             const [isValid, errors] = RemoveExecutor.validate(ctx, {}, 'en');
@@ -91,27 +102,49 @@ describe('RemoveExecutor', () => {
                 msg: content.errors.removeExecutor.invalid
             }]);
         });
+        it('should return invalidExecutor error when submitted selection is stale', () => {
+            const ctx = {
+                list: [{fullName: 'Applicant Name', isApplicant: true}, {fullName: 'Executor One'}],
+                validatedIndex: 1,
+                hasValidSelection: false,
+                removeExecutor: 'optionYes'
+            };
+            const [isValid, errors] = RemoveExecutor.validate(ctx, {}, 'en');
+
+            expect(isValid).to.equal(false);
+            expect(errors).to.deep.equal([{
+                field: 'removeExecutor',
+                href: '#removeExecutor',
+                msg: content.errors.removeExecutor.invalidExecutor
+            }]);
+        });
     });
 
     describe('handlePost', () => {
         it('should remove only selected executor and update count when answer is Yes', () => {
+            const originalList = [
+                {fullName: 'Applicant Name', isApplicant: true},
+                {fullName: 'Executor One'},
+                {fullName: 'Executor Two'}
+            ];
             let ctx = {
-                list: [
-                    {fullName: 'Applicant Name', isApplicant: true},
-                    {fullName: 'Executor One'},
-                    {fullName: 'Executor Two'}
-                ],
-                index: 2,
+                list: originalList,
+                validatedIndex: 2,
                 removeExecutor: 'optionYes'
             };
             let errors = [];
-            [ctx, errors] = RemoveExecutor.handlePost(ctx, errors);
+            [ctx, errors] = RemoveExecutor.handlePost(ctx, errors, {}, {});
 
             expect(ctx.list).to.deep.equal([
                 {fullName: 'Applicant Name', isApplicant: true},
                 {fullName: 'Executor One'}
             ]);
             expect(ctx.executorsNumber).to.equal(2);
+            expect(originalList).to.deep.equal([
+                {fullName: 'Applicant Name', isApplicant: true},
+                {fullName: 'Executor One'},
+                {fullName: 'Executor Two'}
+            ]);
         });
 
         it('should not change executor data when answer is No', () => {
@@ -122,11 +155,11 @@ describe('RemoveExecutor', () => {
             ];
             let ctx = {
                 list: JSON.parse(JSON.stringify(originalList)),
-                index: 2,
+                validatedIndex: 2,
                 removeExecutor: 'optionNo'
             };
             let errors = [];
-            [ctx, errors] = RemoveExecutor.handlePost(ctx, errors);
+            [ctx, errors] = RemoveExecutor.handlePost(ctx, errors, {}, {});
 
             expect(ctx.list).to.deep.equal(originalList);
             expect(ctx.executorsNumber).to.equal(3);
@@ -140,7 +173,7 @@ describe('RemoveExecutor', () => {
                     {fullName: 'Applicant Name', isApplicant: true},
                     {fullName: 'Executor One'}
                 ],
-                index: 0,
+                validatedIndex: 0,
                 removeExecutor: 'optionYes'
             };
 
@@ -159,7 +192,7 @@ describe('RemoveExecutor', () => {
                     {fullName: 'Applicant Name', isApplicant: true},
                     {fullName: 'Executor One'}
                 ],
-                index: 5,
+                validatedIndex: 5,
                 removeExecutor: 'optionYes'
             };
 
@@ -170,6 +203,40 @@ describe('RemoveExecutor', () => {
                 href: '#removeExecutor',
                 msg: content.errors.removeExecutor.invalidExecutor
             }]);
+        });
+
+        ['1wrong', '1.5', '-1', '0', '3'].forEach(index => {
+            it(`should reject malformed/out-of-range index "${index}"`, () => {
+                const req = {
+                    method: 'GET',
+                    params: [index],
+                    session: {
+                        form: {
+                            executors: {
+                                list: [
+                                    {fullName: 'Applicant Name', isApplicant: true},
+                                    {fullName: 'Executor One'},
+                                    {fullName: 'Executor Two'}
+                                ]
+                            }
+                        }
+                    },
+                    body: {}
+                };
+                const ctx = RemoveExecutor.getContextData(req);
+                const [isValid, errors] = RemoveExecutor.validate({
+                    ...ctx,
+                    removeExecutor: 'optionYes',
+                    hasValidSelection: true
+                }, {}, 'en');
+                expect(isValid).to.equal(false);
+                expect(errors[0].msg).to.equal(content.errors.removeExecutor.invalidExecutor);
+                expect(ctx.list).to.deep.equal([
+                    {fullName: 'Applicant Name', isApplicant: true},
+                    {fullName: 'Executor One'},
+                    {fullName: 'Executor Two'}
+                ]);
+            });
         });
     });
 

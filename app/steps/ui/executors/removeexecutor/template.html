@@ -4,18 +4,19 @@
 {% from "govuk/components/button/macro.njk" import govukButton %}
 
 {% block form_content %}
+    <input type="hidden" name="removeExecutorSelectionKey" value="{{ fields.removeExecutorSelectionKey.value if fields.removeExecutorSelectionKey else '' }}">
     {{ govukRadios({
         classes: "govuk-radios--inline",
         idPrefix: "removeExecutor",
         name: "removeExecutor",
         fieldset: {
             legend: {
-                text: content.question | replace("{executorFullName}", fields.executorFullName.value)| safe,
+                text: content.question | replace("{executorFullName}", (fields.executorFullName.value if fields.executorFullName else ''))| safe,
                 isPageHeading: true,
                 classes: "govuk-fieldset__legend--l"
             }
         },
-        errorMessage: { text: fields.removeExecutor.errorMessage | replace("{executorFullName}", fields.executorFullName.value)| safe } if fields.removeExecutor.errorMessage,
+        errorMessage: { text: fields.removeExecutor.errorMessage | replace("{executorFullName}", (fields.executorFullName.value if fields.executorFullName else ''))| safe } if fields.removeExecutor.errorMessage,
         items: [
             {
                 value: "optionYes",

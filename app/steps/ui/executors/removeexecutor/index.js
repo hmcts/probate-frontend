@@ -1,5 +1,6 @@
 'use strict';
 
+const {randomUUID} = require('crypto');
 const ValidationStep = require('app/core/steps/ValidationStep');
 const FieldError = require('app/components/error');
 
@@ -18,10 +19,31 @@ class RemoveExecutor extends ValidationStep {
         const removeExecutorSubmitted = Object.prototype.hasOwnProperty.call(req.body || {}, 'removeExecutor');
         const submittedSelectionKey = req.body?.removeExecutorSelectionKey;
 
+        if (req.session.removeExecutorRecoveryRequired) {
+            delete req.session.removeExecutorRecoveryRequired;
+            delete req.session.removeExecutorConfirmation;
+            delete req.session.removeExecutorPersistBackup;
+            if (req.method === 'GET') {
+                ctx.redirect = '/dashboard';
+                return ctx;
+            }
+            ctx.showRecoveryRoute = true;
+            ctx.hasValidSelection = false;
+            ctx.executorFullName = req.session.removeExecutorLastSelectedName || ctx.executorFullName;
+            delete req.session.removeExecutorLastSelectedName;
+            return ctx;
+        }
+
         if (req.method === 'GET') {
+            if (!this.isRemovableAdditionalExecutor(ctx)) {
+                delete req.session.removeExecutorConfirmation;
+                delete req.session.removeExecutorPersistBackup;
+                ctx.redirect = '/executors-named';
+                return ctx;
+            }
             if (this.isRemovableAdditionalExecutor(ctx)) {
                 const confirmation = {
-                    selectionKey: this.buildSelectionKey(ctx.validatedIndex, ctx.executorFullName),
+                    selectionKey: this.buildSelectionKey(),
                     index: ctx.validatedIndex,
                     executorFullName: ctx.executorFullName
                 };
@@ -37,6 +59,8 @@ class RemoveExecutor extends ValidationStep {
             if (ctx.hasValidSelection) {
                 ctx.executorFullName = activeConfirmation.executorFullName;
             } else if (typeof submittedSelectionKey !== 'undefined') {
+                ctx.showRecoveryRoute = true;
+                ctx.executorFullName = activeConfirmation?.executorFullName || req.session.removeExecutorLastSelectedName || '';
                 delete req.session.removeExecutorConfirmation;
             }
         }
@@ -65,6 +89,9 @@ class RemoveExecutor extends ValidationStep {
             return [isValid, errors];
         }
         if (!this.isRemovableAdditionalExecutor(ctx) || ctx.hasValidSelection === false) {
+            if (ctx.hasValidSelection === false) {
+                ctx.showRecoveryRoute = true;
+            }
             const invalidExecutorError = FieldError('removeExecutor', 'invalidExecutor', this.resourcePath,
                 this.generateContent(ctx, formdata, language), language);
             return [false, [invalidExecutorError]];
@@ -75,6 +102,12 @@ class RemoveExecutor extends ValidationStep {
     handlePost(ctx, errors, formdata, session) {
         delete session.removeExecutorConfirmation;
         if (ctx.removeExecutor === 'optionYes') {
+            session.removeExecutorPersistBackup = {
+                executors: JSON.parse(JSON.stringify(formdata.executors || {})),
+                declaration: JSON.parse(JSON.stringify(formdata.declaration || {}))
+            };
+            session.removeExecutorLastSelectedName = ctx.executorFullName;
+            ctx.showRecoveryRoute = true;
             ctx.list = ctx.list.filter((unused, index) => index !== ctx.validatedIndex);
         }
         ctx.executorsNumber = ctx.list.length;
@@ -93,8 +126,8 @@ class RemoveExecutor extends ValidationStep {
         return Number.isSafeInteger(parsedIndex) ? parsedIndex : null;
     }
 
-    buildSelectionKey(index, executorFullName) {
-        return `${index}:${executorFullName}`;
+    buildSelectionKey() {
+        return randomUUID();
     }
 
     hasValidSelection(activeConfirmation, submittedSelectionKey, ctx) {
@@ -126,7 +159,34 @@ class RemoveExecutor extends ValidationStep {
         delete ctx.removeExecutor;
         delete ctx.removeExecutorSelectionKey;
         delete ctx.hasValidSelection;
+        delete ctx.showRecoveryRoute;
         return [ctx, formdata];
+    }
+
+    persistFormData(ccdCaseId, formdata, sessionID, req) {
+        return super.persistFormData(ccdCaseId, formdata, sessionID, req).then(result => {
+            if (result?.name === 'Error') {
+                const backup = req.session.removeExecutorPersistBackup;
+                if (backup) {
+                    req.session.form.executors = backup.executors;
+                    req.session.form.declaration = backup.declaration;
+                }
+                req.session.removeExecutorRecoveryRequired = true;
+            } else {
+                delete req.session.removeExecutorPersistBackup;
+                delete req.session.removeExecutorLastSelectedName;
+                delete req.session.removeExecutorRecoveryRequired;
+            }
+            return result;
+        }).catch(error => {
+            const backup = req.session.removeExecutorPersistBackup;
+            if (backup) {
+                req.session.form.executors = backup.executors;
+                req.session.form.declaration = backup.declaration;
+            }
+            req.session.removeExecutorRecoveryRequired = true;
+            throw error;
+        });
     }
 }
 

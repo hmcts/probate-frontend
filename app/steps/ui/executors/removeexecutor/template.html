@@ -37,6 +37,9 @@
             preventDoubleClick: true
         }) }}
     </div>
+    {% if fields.showRecoveryRoute and fields.showRecoveryRoute.value %}
+        <p class="govuk-body">{{ content.recoveryMessage | safe }}</p>
+    {% endif %}
 {% endblock %}
 
 {% block save_and_close %}{% endblock %}

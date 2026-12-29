@@ -31,17 +31,39 @@ describe('RemoveExecutor', () => {
 
             expect(ctx.executorFullName).to.equal('Executor Two');
             expect(ctx.validatedIndex).to.equal(2);
-            expect(ctx.removeExecutorSelectionKey).to.equal('2:Executor Two');
+            expect(ctx.removeExecutorSelectionKey).to.be.a('string').and.to.not.equal('');
             expect(ctx.list).to.deep.equal([
                 {fullName: 'Applicant Name', isApplicant: true},
                 {fullName: 'Executor One'},
                 {fullName: 'Executor Two'}
             ]);
             expect(req.session.removeExecutorConfirmation).to.deep.equal({
-                selectionKey: '2:Executor Two',
+                selectionKey: ctx.removeExecutorSelectionKey,
                 index: 2,
                 executorFullName: 'Executor Two'
             });
+        });
+
+        it('should generate different confirmation keys for consecutive GET requests', () => {
+            const req = {
+                method: 'GET',
+                params: ['1'],
+                session: {
+                    form: {
+                        executors: {
+                            list: [
+                                {fullName: 'Applicant Name', isApplicant: true},
+                                {fullName: 'Executor One'}
+                            ]
+                        }
+                    }
+                },
+                body: {}
+            };
+
+            const firstCtx = RemoveExecutor.getContextData(req);
+            const secondCtx = RemoveExecutor.getContextData(req);
+            expect(firstCtx.removeExecutorSelectionKey).to.not.equal(secondCtx.removeExecutorSelectionKey);
         });
 
         it('should remove stale removeExecutor answer when post body has no removeExecutor', () => {
@@ -167,6 +189,32 @@ describe('RemoveExecutor', () => {
     });
 
     describe('index safety', () => {
+        it('should redirect invalid GET to executors named and keep list unchanged', () => {
+            const req = {
+                method: 'GET',
+                params: ['1wrong'],
+                session: {
+                    form: {
+                        executors: {
+                            list: [
+                                {fullName: 'Applicant Name', isApplicant: true},
+                                {fullName: 'Executor One'},
+                                {fullName: 'Executor Two'}
+                            ]
+                        }
+                    }
+                },
+                body: {}
+            };
+            const ctx = RemoveExecutor.getContextData(req);
+            expect(ctx.redirect).to.equal('/executors-named');
+            expect(ctx.list).to.deep.equal([
+                {fullName: 'Applicant Name', isApplicant: true},
+                {fullName: 'Executor One'},
+                {fullName: 'Executor Two'}
+            ]);
+        });
+
         it('should reject main applicant index and not remove anyone', () => {
             const ctx = {
                 list: [
@@ -207,35 +255,21 @@ describe('RemoveExecutor', () => {
 
         ['1wrong', '1.5', '-1', '0', '3'].forEach(index => {
             it(`should reject malformed/out-of-range index "${index}"`, () => {
-                const req = {
-                    method: 'GET',
-                    params: [index],
-                    session: {
-                        form: {
-                            executors: {
-                                list: [
-                                    {fullName: 'Applicant Name', isApplicant: true},
-                                    {fullName: 'Executor One'},
-                                    {fullName: 'Executor Two'}
-                                ]
-                            }
-                        }
-                    },
-                    body: {}
-                };
-                const ctx = RemoveExecutor.getContextData(req);
-                const [isValid, errors] = RemoveExecutor.validate({
-                    ...ctx,
+                const ctx = {
+                    list: [
+                        {fullName: 'Applicant Name', isApplicant: true},
+                        {fullName: 'Executor One'},
+                        {fullName: 'Executor Two'}
+                    ],
+                    validatedIndex: Number(index),
                     removeExecutor: 'optionYes',
                     hasValidSelection: true
+                };
+                const [isValid, errors] = RemoveExecutor.validate({
+                    ...ctx
                 }, {}, 'en');
                 expect(isValid).to.equal(false);
                 expect(errors[0].msg).to.equal(content.errors.removeExecutor.invalidExecutor);
-                expect(ctx.list).to.deep.equal([
-                    {fullName: 'Applicant Name', isApplicant: true},
-                    {fullName: 'Executor One'},
-                    {fullName: 'Executor Two'}
-                ]);
             });
         });
     });

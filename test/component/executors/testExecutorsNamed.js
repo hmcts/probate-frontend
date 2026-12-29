@@ -10,6 +10,7 @@ const TaskList = require('app/steps/ui/tasklist');
 const testCommonContent = require('test/component/common/testCommonContent.js');
 const caseTypes = require('app/utils/CaseTypes');
 const orchestratorServiceUrl = config.services.orchestrator.url;
+const getSelectionKeyFromPage = html => (html.match(/name="removeExecutorSelectionKey"\s+value="([^"]+)"/) || [])[1];
 
 describe('executors-named', () => {
     let testWrapper, sessionData;
@@ -192,7 +193,6 @@ describe('remove-executor', () => {
     let sessionData;
     const expectedNextUrl = '/executors-named';
     const removeExecutorUrl = '/executor-names/remove/2';
-    const removeExecutorSelectionKey = '2:Jeff Exec Two';
 
     beforeEach(() => {
         testWrapper = new TestWrapper('ExecutorsNamed');
@@ -252,11 +252,12 @@ describe('remove-executor', () => {
         testWrapper.agent.post('/prepare-session/form')
             .send(sessionData)
             .end(() => {
-                testWrapper.agent.get(removeExecutorUrl).expect(200).end(getErr => {
+                testWrapper.agent.get(removeExecutorUrl).expect(200).end((getErr, getResponse) => {
                     if (getErr) {
                         done(getErr);
                         return;
                     }
+                    const removeExecutorSelectionKey = getSelectionKeyFromPage(getResponse.text);
                     testWrapper.agent.post(removeExecutorUrl)
                         .type('form')
                         .send({removeExecutor: 'optionNo', removeExecutorSelectionKey})
@@ -291,11 +292,12 @@ describe('remove-executor', () => {
         testWrapper.agent.post('/prepare-session/form')
             .send(sessionData)
             .end(() => {
-                testWrapper.agent.get(removeExecutorUrl).expect(200).end(getErr => {
+                testWrapper.agent.get(removeExecutorUrl).expect(200).end((getErr, getResponse) => {
                     if (getErr) {
                         done(getErr);
                         return;
                     }
+                    const removeExecutorSelectionKey = getSelectionKeyFromPage(getResponse.text);
                     testWrapper.agent.post(removeExecutorUrl)
                         .type('form')
                         .send({removeExecutor: 'optionYes', removeExecutorSelectionKey})
@@ -330,11 +332,12 @@ describe('remove-executor', () => {
         testWrapper.agent.post('/prepare-session/form')
             .send(sessionData)
             .end(() => {
-                testWrapper.agent.get(removeExecutorUrl).expect(200).end(getErr => {
+                testWrapper.agent.get(removeExecutorUrl).expect(200).end((getErr, getResponse) => {
                     if (getErr) {
                         done(getErr);
                         return;
                     }
+                    const removeExecutorSelectionKey = getSelectionKeyFromPage(getResponse.text);
                     testWrapper.agent.post(removeExecutorUrl)
                         .type('form')
                         .send({removeExecutorSelectionKey})
@@ -359,11 +362,12 @@ describe('remove-executor', () => {
         testWrapper.agent.post('/prepare-session/form')
             .send(sessionData)
             .end(() => {
-                testWrapper.agent.get(removeExecutorUrl).expect(200).end(getErr => {
+                testWrapper.agent.get(removeExecutorUrl).expect(200).end((getErr, getResponse) => {
                     if (getErr) {
                         done(getErr);
                         return;
                     }
+                    const removeExecutorSelectionKey = getSelectionKeyFromPage(getResponse.text);
                     testWrapper.agent.post(removeExecutorUrl)
                         .type('form')
                         .send({removeExecutorSelectionKey})
@@ -397,17 +401,72 @@ describe('remove-executor', () => {
             });
     });
 
-    it('test repeated submission cannot remove another executor', (done) => {
-        const selectedExecutorUrl = '/executor-names/remove/1';
-        const selectedExecutorKey = '1:Fred Exec One';
+    it('test stale key cannot remove another executor when names are identical', (done) => {
+        const firstExecutorUrl = '/executor-names/remove/1';
+        const secondExecutorUrl = '/executor-names/remove/2';
+        sessionData.executors.list = [
+            {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
+            {'fullName': 'Alex Executor', 'isApplying': false},
+            {'fullName': 'Alex Executor', 'isApplying': false}
+        ];
         testWrapper.agent.post('/prepare-session/form')
             .send(sessionData)
             .end(() => {
-                testWrapper.agent.get(selectedExecutorUrl).expect(200).end(getErr => {
+                testWrapper.agent.get(firstExecutorUrl).expect(200).end((firstGetErr, firstGetResponse) => {
+                    if (firstGetErr) {
+                        done(firstGetErr);
+                        return;
+                    }
+                    const firstSelectionKey = getSelectionKeyFromPage(firstGetResponse.text);
+                    testWrapper.agent.get(secondExecutorUrl).expect(200).end(secondGetErr => {
+                        if (secondGetErr) {
+                            done(secondGetErr);
+                            return;
+                        }
+                        testWrapper.agent.post(secondExecutorUrl)
+                            .type('form')
+                            .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: firstSelectionKey})
+                            .expect(200)
+                            .end((staleErr, staleResponse) => {
+                                if (staleErr) {
+                                    done(staleErr);
+                                    return;
+                                }
+                                if (!staleResponse.text.includes('problem with the executor you are trying to remove')) {
+                                    done(new Error('Expected stale confirmation validation error for duplicate executor names'));
+                                    return;
+                                }
+                                testWrapper.agent.get('/executors-named')
+                                    .expect('Content-type', /html/)
+                                    .end((finalErr, response) => {
+                                        if (finalErr) {
+                                            done(finalErr);
+                                            return;
+                                        }
+                                        if (!response.text.includes('Bobby Applicant') ||
+                                            !response.text.includes('Alex Executor')) {
+                                            done(new Error('Expected duplicate-name executors to remain protected'));
+                                            return;
+                                        }
+                                        done();
+                                    });
+                            });
+                    });
+                });
+            });
+    });
+
+    it('test repeated submission cannot remove another executor', (done) => {
+        const selectedExecutorUrl = '/executor-names/remove/1';
+        testWrapper.agent.post('/prepare-session/form')
+            .send(sessionData)
+            .end(() => {
+                testWrapper.agent.get(selectedExecutorUrl).expect(200).end((getErr, getResponse) => {
                     if (getErr) {
                         done(getErr);
                         return;
                     }
+                    const selectedExecutorKey = getSelectionKeyFromPage(getResponse.text);
                     testWrapper.agent.post(selectedExecutorUrl)
                         .type('form')
                         .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: selectedExecutorKey})
@@ -455,7 +514,6 @@ describe('remove-executor', () => {
     it('test failed persistence invalidates confirmation and prevents retry removal', (done) => {
         sessionData.ccdCase.state = 'Pending';
         const selectedExecutorUrl = '/executor-names/remove/1';
-        const selectedExecutorKey = '1:Fred Exec One';
         nock(orchestratorServiceUrl)
             .post(`/forms/case/${sessionData.ccdCase.id}`)
             .reply(500, {message: 'failed persist'});
@@ -465,11 +523,12 @@ describe('remove-executor', () => {
             .end(() => {
                 testWrapper.agent.post('/prepare-session-field/regId/123456')
                     .end(() => {
-                        testWrapper.agent.get(selectedExecutorUrl).expect(200).end(getErr => {
+                        testWrapper.agent.get(selectedExecutorUrl).expect(200).end((getErr, getResponse) => {
                             if (getErr) {
                                 done(getErr);
                                 return;
                             }
+                            const selectedExecutorKey = getSelectionKeyFromPage(getResponse.text);
                             testWrapper.agent.post(selectedExecutorUrl)
                                 .type('form')
                                 .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: selectedExecutorKey})
@@ -492,7 +551,11 @@ describe('remove-executor', () => {
                                                 done(new Error('Expected stale confirmation error on retry after failed persistence'));
                                                 return;
                                             }
-                                            if (!secondResponse.text.includes('Jeff Exec Two') ||
+                                            if (!secondResponse.text.includes('/dashboard')) {
+                                                done(new Error('Expected recovery route to My applications after failed persistence retry'));
+                                                return;
+                                            }
+                                            if (!secondResponse.text.includes('Fred Exec One') ||
                                                 secondResponse.text.includes('undefined')) {
                                                 done(new Error('Expected retry page to keep correct executor identity and never show undefined'));
                                                 return;

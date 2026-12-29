@@ -3,6 +3,7 @@
   "question": "Ydych chi&rsquo;n si&wcirc;r eich bod eisiau dileu {executorFullName}?",
   "optionYes": "Ydw",
   "optionNo": "Nac ydw",
+  "recoveryMessage": "Dychwelwch i <a class='govuk-link' href='/dashboard'>Fy ngheisiadau</a> i ail-lwytho eich cais wedi’i gadw cyn rhoi cynnig arall.",
 
   "errors": {
     "removeExecutor": {

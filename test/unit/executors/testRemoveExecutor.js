@@ -44,7 +44,8 @@ describe('RemoveExecutor', () => {
                 selectionKey: ctx.removeExecutorSelectionKey,
                 index: 2,
                 executorFullName: 'Executor Two',
-                caseId: 12345
+                caseId: 12345,
+                source: 'source-ref'
             });
         });
 
@@ -265,6 +266,35 @@ describe('RemoveExecutor', () => {
             };
             const ctx = RemoveExecutor.getContextData(req);
             expect(ctx.redirect).to.equal('/executors-named');
+        });
+
+        it('should allow language-switch GET without source after valid confirmation is created', () => {
+            const req = {
+                method: 'GET',
+                params: ['1'],
+                session: {
+                    removeExecutorListContext: {caseId: 12345, removeExecutorListRef: 'source-ref'},
+                    form: {
+                        ccdCase: {id: 12345},
+                        executors: {
+                            list: [
+                                {fullName: 'Applicant Name', isApplicant: true},
+                                {fullName: 'Executor One'}
+                            ]
+                        }
+                    }
+                },
+                query: {source: 'source-ref'},
+                body: {}
+            };
+
+            const firstCtx = RemoveExecutor.getContextData(req);
+            expect(firstCtx.redirect).to.equal(undefined);
+            req.query = {lng: 'cy'};
+            const secondCtx = RemoveExecutor.getContextData(req);
+            expect(secondCtx.redirect).to.equal(undefined);
+            expect(secondCtx.executorFullName).to.equal('Executor One');
+            expect(secondCtx.removeExecutorSelectionKey).to.be.a('string').and.to.not.equal('');
         });
 
         it('should reject main applicant index and not remove anyone', () => {

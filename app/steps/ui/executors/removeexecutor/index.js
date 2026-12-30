@@ -23,20 +23,31 @@ class RemoveExecutor extends ValidationStep {
 
         const recoveryRequired = req.session.removeExecutorRecoveryRequired;
         if (recoveryRequired && recoveryRequired.caseId === caseId) {
-            delete req.session.removeExecutorRecoveryRequired;
-            delete req.session.removeExecutorConfirmation;
-            if (req.method === 'GET') {
+            const recoverySource = recoveryRequired.removeExecutorListRef;
+            const requestedSource = req.query?.source;
+            const hasReloadedSavedApplication = req.method === 'GET' &&
+                typeof requestedSource === 'string' &&
+                requestedSource.length > 0 &&
+                recoverySource &&
+                requestedSource !== recoverySource;
+
+            if (hasReloadedSavedApplication) {
+                delete req.session.removeExecutorRecoveryRequired;
+                delete req.session.removeExecutorLastSelectedName;
+                delete req.session.removeExecutorConfirmation;
+            } else if (req.method === 'GET') {
                 ctx.redirect = '/dashboard';
                 return ctx;
+            } else {
+                ctx.showRecoveryRoute = true;
+                ctx.hasValidSelection = false;
+                ctx.executorFullName = req.session.removeExecutorLastSelectedName || ctx.executorFullName;
+                return ctx;
             }
-            ctx.showRecoveryRoute = true;
-            ctx.hasValidSelection = false;
-            ctx.executorFullName = req.session.removeExecutorLastSelectedName || ctx.executorFullName;
-            return ctx;
         }
 
         if (req.method === 'GET') {
-            if (!this.hasValidListSource(req, listContext, caseId)) {
+            if (!this.hasValidListSource(req, listContext, caseId, activeConfirmation, ctx)) {
                 delete req.session.removeExecutorConfirmation;
                 ctx.redirect = '/executors-named';
                 return ctx;
@@ -50,15 +61,26 @@ class RemoveExecutor extends ValidationStep {
                 selectionKey: this.buildSelectionKey(),
                 index: ctx.validatedIndex,
                 executorFullName: ctx.executorFullName,
-                caseId
+                caseId,
+                source: req.query?.source || activeConfirmation?.source || listContext?.removeExecutorListRef
             };
             req.session.removeExecutorConfirmation = confirmation;
             ctx.removeExecutorSelectionKey = confirmation.selectionKey;
+            ctx.removeExecutorListRef = confirmation.source;
         } else {
             ctx.removeExecutorSelectionKey = activeConfirmation?.selectionKey || '';
+            ctx.removeExecutorListRef = activeConfirmation?.source || listContext?.removeExecutorListRef;
             ctx.hasValidSelection = this.hasValidSelection(activeConfirmation, submittedSelectionKey, ctx);
             if (ctx.hasValidSelection) {
                 ctx.executorFullName = activeConfirmation.executorFullName;
+                if (req.body.removeExecutor === 'optionYes') {
+                    req.session.removeExecutorRollback = {
+                        caseId,
+                        executors: JSON.parse(JSON.stringify(req.session.form?.executors || {})),
+                        declaration: JSON.parse(JSON.stringify(req.session.form?.declaration || {})),
+                        removeExecutorListRef: ctx.removeExecutorListRef || null
+                    };
+                }
             } else if (typeof submittedSelectionKey !== 'undefined') {
                 ctx.showRecoveryRoute = true;
                 ctx.executorFullName = activeConfirmation?.executorFullName || req.session.removeExecutorLastSelectedName || '';
@@ -131,11 +153,22 @@ class RemoveExecutor extends ValidationStep {
         return randomUUID();
     }
 
-    hasValidListSource(req, listContext, caseId) {
-        return Boolean(req.query?.source) &&
-            listContext &&
-            listContext.caseId === caseId &&
-            listContext.removeExecutorListRef === req.query.source;
+    hasValidListSource(req, listContext, caseId, activeConfirmation, ctx) {
+        if (!listContext || listContext.caseId !== caseId) {
+            return false;
+        }
+
+        if (typeof req.query?.source === 'string' && req.query.source.length > 0) {
+            return listContext.removeExecutorListRef === req.query.source;
+        }
+
+        return Boolean(activeConfirmation &&
+            activeConfirmation.caseId === caseId &&
+            activeConfirmation.index === ctx.validatedIndex &&
+            activeConfirmation.executorFullName === this.getExecutorNameFromList(ctx) &&
+            typeof activeConfirmation.source === 'string' &&
+            activeConfirmation.source.length > 0 &&
+            listContext.removeExecutorListRef === activeConfirmation.source);
     }
 
     hasValidSelection(activeConfirmation, submittedSelectionKey, ctx) {
@@ -168,11 +201,19 @@ class RemoveExecutor extends ValidationStep {
         delete ctx.executorFullName;
         delete ctx.removeExecutor;
         delete ctx.removeExecutorSelectionKey;
+        delete ctx.removeExecutorListRef;
         delete ctx.hasValidSelection;
         return [ctx, formdata];
     }
 
     persistFormData(ccdCaseId, formdata, sessionID, req) {
+        if (req.body?.removeExecutor !== 'optionYes') {
+            delete req.session.removeExecutorRollback;
+            delete req.session.removeExecutorLastSelectedName;
+            delete req.session.removeExecutorRecoveryRequired;
+            return Promise.resolve(formdata);
+        }
+
         const payload = JSON.parse(JSON.stringify(formdata));
         if (payload.executors) {
             delete payload.executors.showRecoveryRoute;
@@ -183,16 +224,34 @@ class RemoveExecutor extends ValidationStep {
         }
         return super.persistFormData(ccdCaseId, payload, sessionID, req).then(result => {
             if (result?.name === 'Error') {
-                req.session.removeExecutorRecoveryRequired = {caseId: ccdCaseId};
+                this.restoreRollbackState(req, ccdCaseId);
+                req.session.removeExecutorRecoveryRequired = {
+                    caseId: ccdCaseId,
+                    removeExecutorListRef: req.session.removeExecutorRollback?.removeExecutorListRef || req.session.removeExecutorListContext?.removeExecutorListRef
+                };
             } else {
                 delete req.session.removeExecutorLastSelectedName;
                 delete req.session.removeExecutorRecoveryRequired;
+                delete req.session.removeExecutorRollback;
             }
             return result;
         }).catch(error => {
-            req.session.removeExecutorRecoveryRequired = {caseId: ccdCaseId};
+            this.restoreRollbackState(req, ccdCaseId);
+            req.session.removeExecutorRecoveryRequired = {
+                caseId: ccdCaseId,
+                removeExecutorListRef: req.session.removeExecutorRollback?.removeExecutorListRef || req.session.removeExecutorListContext?.removeExecutorListRef
+            };
             throw error;
         });
+    }
+
+    restoreRollbackState(req, ccdCaseId) {
+        const rollback = req.session.removeExecutorRollback;
+        if (!rollback || rollback.caseId !== ccdCaseId) {
+            return;
+        }
+        req.session.form.executors = rollback.executors;
+        req.session.form.declaration = rollback.declaration;
     }
 }
 

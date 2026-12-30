@@ -287,6 +287,48 @@ describe('remove-executor', () => {
         });
     });
 
+    it('test language switch keeps selected executor confirmation in both directions', done => {
+        prepareAndGetRemoveLinks((err, links) => {
+            if (err) {
+                done(err);
+                return;
+            }
+            const removeUrl = links[1];
+            const removePath = removeUrl.split('?')[0];
+            testWrapper.agent.get(removeUrl).expect(200).end((getErr, getResponse) => {
+                if (getErr) {
+                    done(getErr);
+                    return;
+                }
+                if (!getResponse.text.includes('Jeff Exec Two') || !getSelectionKeyFromPage(getResponse.text)) {
+                    done(new Error('Expected selected executor confirmation in English'));
+                    return;
+                }
+                testWrapper.agent.get(`${removePath}?lng=cy`).expect(200).end((cyErr, cyResponse) => {
+                    if (cyErr) {
+                        done(cyErr);
+                        return;
+                    }
+                    if (!cyResponse.text.includes('Jeff Exec Two') || !getSelectionKeyFromPage(cyResponse.text)) {
+                        done(new Error('Expected selected executor confirmation in Welsh'));
+                        return;
+                    }
+                    testWrapper.agent.get(`${removePath}?lng=en`).expect(200).end((enErr, enResponse) => {
+                        if (enErr) {
+                            done(enErr);
+                            return;
+                        }
+                        if (!enResponse.text.includes('Jeff Exec Two') || !getSelectionKeyFromPage(enResponse.text)) {
+                            done(new Error('Expected selected executor confirmation after switching back to English'));
+                            return;
+                        }
+                        done();
+                    });
+                });
+            });
+        });
+    });
+
     it('test selecting no leaves list unchanged', done => {
         prepareAndGetRemoveLinks((err, links) => {
             if (err) {

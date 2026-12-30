@@ -29,7 +29,7 @@
       value: { text: executor.fullName | safe },
       actions: {
       items: [{
-        href: "/executor-names/remove/" + loop.index0,
+        href: "/executor-names/remove/" + loop.index0 + "?source=" + fields.removeExecutorListRef.value,
         text: content.removeAction | safe,
         visuallyHiddenText: executor.fullName | safe
       }]

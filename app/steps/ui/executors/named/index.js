@@ -1,5 +1,6 @@
 'use strict';
 
+const {randomUUID} = require('crypto');
 const ValidationStep = require('app/core/steps/ValidationStep');
 const ExecutorsWrapper = require('app/wrappers/Executors');
 const {get} = require('lodash');
@@ -17,6 +18,10 @@ class ExecutorsNamed extends ValidationStep {
         let ctx = super.getContextData(req);
         ctx = this.createExecutorList(ctx, req.session.form);
         this.setCodicilFlagInCtx(ctx, req.session.form);
+        const caseId = req.session.form?.ccdCase?.id;
+        const removeExecutorListRef = randomUUID();
+        req.session.removeExecutorListContext = {caseId, removeExecutorListRef};
+        ctx.removeExecutorListRef = removeExecutorListRef;
         const isExecutorsNamedSubmission = req.method === 'POST' && req.path === ExecutorsNamed.getUrl();
         const executorsNamedSubmitted = Object.prototype.hasOwnProperty.call(req.body || {}, 'executorsNamed');
         if (isExecutorsNamedSubmission && !executorsNamedSubmitted) {
@@ -104,6 +109,7 @@ class ExecutorsNamed extends ValidationStep {
 
     action(ctx, formdata) {
         super.action(ctx, formdata);
+        delete ctx.removeExecutorListRef;
         return [ctx, formdata];
     }
 

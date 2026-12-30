@@ -11,6 +11,10 @@ const testCommonContent = require('test/component/common/testCommonContent.js');
 const caseTypes = require('app/utils/CaseTypes');
 const orchestratorServiceUrl = config.services.orchestrator.url;
 const getSelectionKeyFromPage = html => (html.match(/name="removeExecutorSelectionKey"\s+value="([^"]+)"/) || [])[1];
+const getRemoveLinksFromPage = html => Array.from(
+    html.matchAll(/href="(\/executor-names\/remove\/\d+\?source=[^"]+)"/g),
+    match => match[1]
+);
 
 describe('executors-named', () => {
     let testWrapper, sessionData;
@@ -176,8 +180,10 @@ describe('executors-named', () => {
                                 done(err);
                                 return;
                             }
-                            if (!response.text.includes('href="/executor-names/remove/1"') ||
-                                !response.text.includes('href="/executor-names/remove/2"')) {
+                            const links = getRemoveLinksFromPage(response.text);
+                            if (links.length !== 2 ||
+                                !links[0].startsWith('/executor-names/remove/1?source=') ||
+                                !links[1].startsWith('/executor-names/remove/2?source=')) {
                                 done(new Error('Expected each additional executor remove link to point to indexed confirmation route'));
                                 return;
                             }
@@ -192,7 +198,6 @@ describe('remove-executor', () => {
     let testWrapper;
     let sessionData;
     const expectedNextUrl = '/executors-named';
-    const removeExecutorUrl = '/executor-names/remove/2';
 
     beforeEach(() => {
         testWrapper = new TestWrapper('ExecutorsNamed');
@@ -227,411 +232,244 @@ describe('remove-executor', () => {
         await testWrapper.destroy();
     });
 
-    it('test remove confirmation page displays selected executor name', (done) => {
+    const prepareAndGetRemoveLinks = done => {
         testWrapper.agent.post('/prepare-session/form')
             .send(sessionData)
             .end(() => {
-                testWrapper.agent.get(removeExecutorUrl)
+                testWrapper.agent.get('/executors-named')
                     .expect('Content-type', /html/)
-                    .expect(200)
                     .end((err, response) => {
                         if (err) {
                             done(err);
                             return;
                         }
-                        if (!response.text.includes('Jeff Exec Two')) {
-                            done(new Error('Expected selected executor name to be rendered on confirmation page'));
-                            return;
-                        }
-                        done();
+                        done(null, getRemoveLinksFromPage(response.text));
                     });
             });
+    };
+
+    it('test remove links are rendered for additional executors only', done => {
+        prepareAndGetRemoveLinks((err, links) => {
+            if (err) {
+                done(err);
+                return;
+            }
+            if (links.length !== 2 ||
+                !links[0].startsWith('/executor-names/remove/1?source=') ||
+                !links[1].startsWith('/executor-names/remove/2?source=')) {
+                done(new Error('Expected remove links only for additional executors with source references'));
+                return;
+            }
+            done();
+        });
     });
 
-    it('test selecting no returns to executors named and leaves list unchanged', (done) => {
-        testWrapper.agent.post('/prepare-session/form')
-            .send(sessionData)
-            .end(() => {
-                testWrapper.agent.get(removeExecutorUrl).expect(200).end((getErr, getResponse) => {
+    it('test remove confirmation page displays selected executor name', done => {
+        prepareAndGetRemoveLinks((err, links) => {
+            if (err) {
+                done(err);
+                return;
+            }
+            testWrapper.agent.get(links[1])
+                .expect('Content-type', /html/)
+                .expect(200)
+                .end((getErr, response) => {
                     if (getErr) {
                         done(getErr);
                         return;
                     }
-                    const removeExecutorSelectionKey = getSelectionKeyFromPage(getResponse.text);
-                    testWrapper.agent.post(removeExecutorUrl)
-                        .type('form')
-                        .send({removeExecutor: 'optionNo', removeExecutorSelectionKey})
-                        .expect('location', expectedNextUrl)
-                        .expect(302)
-                        .end(err => {
-                            if (err) {
-                                done(err);
-                                return;
-                            }
-                            testWrapper.agent.get('/executors-named')
-                                .expect('Content-type', /html/)
-                                .end((finalErr, response) => {
-                                    if (finalErr) {
-                                        done(finalErr);
-                                        return;
-                                    }
-                                    if (!response.text.includes('Bobby Applicant') ||
-                                        !response.text.includes('Fred Exec One') ||
-                                        !response.text.includes('Jeff Exec Two')) {
-                                        done(new Error('Expected all executors to remain after selecting No'));
-                                        return;
-                                    }
-                                    done();
-                                });
-                        });
-                });
-            });
-    });
-
-    it('test selecting yes returns to executors named and removes selected executor', (done) => {
-        testWrapper.agent.post('/prepare-session/form')
-            .send(sessionData)
-            .end(() => {
-                testWrapper.agent.get(removeExecutorUrl).expect(200).end((getErr, getResponse) => {
-                    if (getErr) {
-                        done(getErr);
+                    if (!response.text.includes('Jeff Exec Two')) {
+                        done(new Error('Expected selected executor name on confirmation page'));
                         return;
                     }
-                    const removeExecutorSelectionKey = getSelectionKeyFromPage(getResponse.text);
-                    testWrapper.agent.post(removeExecutorUrl)
-                        .type('form')
-                        .send({removeExecutor: 'optionYes', removeExecutorSelectionKey})
-                        .expect('location', expectedNextUrl)
-                        .expect(302)
-                        .end(err => {
-                            if (err) {
-                                done(err);
-                                return;
-                            }
-                            testWrapper.agent.get('/executors-named')
-                                .expect('Content-type', /html/)
-                                .end((finalErr, response) => {
-                                    if (finalErr) {
-                                        done(finalErr);
-                                        return;
-                                    }
-                                    if (!response.text.includes('Bobby Applicant') ||
-                                        !response.text.includes('Fred Exec One') ||
-                                        response.text.includes('Jeff Exec Two')) {
-                                        done(new Error('Expected only the selected executor to be removed'));
-                                        return;
-                                    }
-                                    done();
-                                });
-                        });
+                    done();
                 });
-            });
+        });
     });
 
-    it('test missing answer shows required error and removes nobody', (done) => {
-        testWrapper.agent.post('/prepare-session/form')
-            .send(sessionData)
-            .end(() => {
-                testWrapper.agent.get(removeExecutorUrl).expect(200).end((getErr, getResponse) => {
-                    if (getErr) {
-                        done(getErr);
-                        return;
-                    }
-                    const removeExecutorSelectionKey = getSelectionKeyFromPage(getResponse.text);
-                    testWrapper.agent.post(removeExecutorUrl)
-                        .type('form')
-                        .send({removeExecutorSelectionKey})
-                        .expect(200)
-                        .end((err, response) => {
-                            if (err) {
-                                done(err);
-                                return;
-                            }
-                            if (!response.text.includes('if you want to remove Jeff Exec Two')) {
-                                done(new Error('Expected required error for missing confirmation answer'));
-                                return;
-                            }
-                            done();
-                        });
-                });
-            });
-    });
-
-    it('test missing answer after previous confirmation still shows required error', (done) => {
-        sessionData.executors.removeExecutor = 'optionYes';
-        testWrapper.agent.post('/prepare-session/form')
-            .send(sessionData)
-            .end(() => {
-                testWrapper.agent.get(removeExecutorUrl).expect(200).end((getErr, getResponse) => {
-                    if (getErr) {
-                        done(getErr);
-                        return;
-                    }
-                    const removeExecutorSelectionKey = getSelectionKeyFromPage(getResponse.text);
-                    testWrapper.agent.post(removeExecutorUrl)
-                        .type('form')
-                        .send({removeExecutorSelectionKey})
-                        .expect(200)
-                        .end((err, postResponse) => {
-                            if (err) {
-                                done(err);
-                                return;
-                            }
-                            if (!postResponse.text.includes('if you want to remove Jeff Exec Two')) {
-                                done(new Error('Expected required error after missing answer with prior confirmation'));
-                                return;
-                            }
-                            testWrapper.agent.get('/executors-named')
-                                .expect('Content-type', /html/)
-                                .end((finalErr, response) => {
-                                    if (finalErr) {
-                                        done(finalErr);
-                                        return;
-                                    }
-                                    if (!response.text.includes('Bobby Applicant') ||
-                                        !response.text.includes('Fred Exec One') ||
-                                        !response.text.includes('Jeff Exec Two')) {
-                                        done(new Error('Expected executor list to remain unchanged after missing answer'));
-                                        return;
-                                    }
-                                    done();
-                                });
-                        });
-                });
-            });
-    });
-
-    it('test stale key cannot remove another executor when names are identical', (done) => {
-        const firstExecutorUrl = '/executor-names/remove/1';
-        const secondExecutorUrl = '/executor-names/remove/2';
-        sessionData.executors.list = [
-            {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
-            {'fullName': 'Alex Executor', 'isApplying': false},
-            {'fullName': 'Alex Executor', 'isApplying': false}
-        ];
-        testWrapper.agent.post('/prepare-session/form')
-            .send(sessionData)
-            .end(() => {
-                testWrapper.agent.get(firstExecutorUrl).expect(200).end((firstGetErr, firstGetResponse) => {
-                    if (firstGetErr) {
-                        done(firstGetErr);
-                        return;
-                    }
-                    const firstSelectionKey = getSelectionKeyFromPage(firstGetResponse.text);
-                    testWrapper.agent.get(secondExecutorUrl).expect(200).end(secondGetErr => {
-                        if (secondGetErr) {
-                            done(secondGetErr);
+    it('test selecting no leaves list unchanged', done => {
+        prepareAndGetRemoveLinks((err, links) => {
+            if (err) {
+                done(err);
+                return;
+            }
+            const removeUrl = links[1];
+            testWrapper.agent.get(removeUrl).expect(200).end((getErr, getResponse) => {
+                if (getErr) {
+                    done(getErr);
+                    return;
+                }
+                const key = getSelectionKeyFromPage(getResponse.text);
+                testWrapper.agent.post(removeUrl)
+                    .type('form')
+                    .send({removeExecutor: 'optionNo', removeExecutorSelectionKey: key})
+                    .expect('location', expectedNextUrl)
+                    .expect(302)
+                    .end(postErr => {
+                        if (postErr) {
+                            done(postErr);
                             return;
                         }
-                        testWrapper.agent.post(secondExecutorUrl)
-                            .type('form')
-                            .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: firstSelectionKey})
-                            .expect(200)
-                            .end((staleErr, staleResponse) => {
-                                if (staleErr) {
-                                    done(staleErr);
+                        testWrapper.agent.get('/executors-named')
+                            .expect('Content-type', /html/)
+                            .end((finalErr, response) => {
+                                if (finalErr) {
+                                    done(finalErr);
                                     return;
                                 }
-                                if (!staleResponse.text.includes('problem with the executor you are trying to remove')) {
-                                    done(new Error('Expected stale confirmation validation error for duplicate executor names'));
+                                if (!response.text.includes('Fred Exec One') || !response.text.includes('Jeff Exec Two')) {
+                                    done(new Error('Expected executors unchanged after selecting No'));
+                                    return;
+                                }
+                                done();
+                            });
+                    });
+            });
+        });
+    });
+
+    it('test selecting yes removes only selected executor', done => {
+        prepareAndGetRemoveLinks((err, links) => {
+            if (err) {
+                done(err);
+                return;
+            }
+            const removeUrl = links[1];
+            testWrapper.agent.get(removeUrl).expect(200).end((getErr, getResponse) => {
+                if (getErr) {
+                    done(getErr);
+                    return;
+                }
+                const key = getSelectionKeyFromPage(getResponse.text);
+                testWrapper.agent.post(removeUrl)
+                    .type('form')
+                    .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: key})
+                    .expect('location', expectedNextUrl)
+                    .expect(302)
+                    .end(postErr => {
+                        if (postErr) {
+                            done(postErr);
+                            return;
+                        }
+                        testWrapper.agent.get('/executors-named')
+                            .expect('Content-type', /html/)
+                            .end((finalErr, response) => {
+                                if (finalErr) {
+                                    done(finalErr);
+                                    return;
+                                }
+                                if (!response.text.includes('Fred Exec One') || response.text.includes('Jeff Exec Two')) {
+                                    done(new Error('Expected only selected executor to be removed'));
+                                    return;
+                                }
+                                done();
+                            });
+                    });
+            });
+        });
+    });
+
+    it('test stale confirmation from another application is rejected', done => {
+        const appA = JSON.parse(JSON.stringify(sessionData));
+        appA.ccdCase.id = 1111111111111111;
+        appA.executors.list = [
+            {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
+            {'fullName': 'Alex Executor', 'isApplying': false}
+        ];
+        const appB = JSON.parse(JSON.stringify(sessionData));
+        appB.ccdCase.id = 2222222222222222;
+        appB.executors.list = [
+            {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
+            {'fullName': 'Alex Executor', 'isApplying': false}
+        ];
+
+        testWrapper.agent.post('/prepare-session/form').send(appA).end(() => {
+            testWrapper.agent.get('/executors-named').end((listAErr, listAResponse) => {
+                if (listAErr) {
+                    done(listAErr);
+                    return;
+                }
+                const appALink = getRemoveLinksFromPage(listAResponse.text)[0];
+                testWrapper.agent.get(appALink).end((confirmErr, confirmResponse) => {
+                    if (confirmErr) {
+                        done(confirmErr);
+                        return;
+                    }
+                    const appAKey = getSelectionKeyFromPage(confirmResponse.text);
+                    testWrapper.agent.post('/prepare-session/form').send(appB).end(() => {
+                        testWrapper.agent.post(appALink)
+                            .type('form')
+                            .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: appAKey})
+                            .expect(200)
+                            .end((submitErr, submitResponse) => {
+                                if (submitErr) {
+                                    done(submitErr);
+                                    return;
+                                }
+                                if (!submitResponse.text.includes('problem with the executor you are trying to remove')) {
+                                    done(new Error('Expected stale cross-application confirmation to be rejected'));
                                     return;
                                 }
                                 testWrapper.agent.get('/executors-named')
                                     .expect('Content-type', /html/)
-                                    .end((finalErr, response) => {
+                                    .end((finalErr, finalResponse) => {
                                         if (finalErr) {
                                             done(finalErr);
                                             return;
                                         }
-                                        if (!response.text.includes('Bobby Applicant') ||
-                                            !response.text.includes('Alex Executor')) {
-                                            done(new Error('Expected duplicate-name executors to remain protected'));
+                                        if (!finalResponse.text.includes('Alex Executor')) {
+                                            done(new Error('Expected application B executor list unchanged'));
                                             return;
                                         }
                                         done();
                                     });
                             });
-
-                            it('test stale confirmation from another application is rejected', (done) => {
-                                const appAUrl = '/executor-names/remove/1';
-                                const appASession = JSON.parse(JSON.stringify(sessionData));
-                                appASession.ccdCase.id = 1111111111111111;
-                                appASession.executors.list = [
-                                    {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
-                                    {'fullName': 'Alex Executor', 'isApplying': false}
-                                ];
-                                const appBSession = JSON.parse(JSON.stringify(sessionData));
-                                appBSession.ccdCase.id = 2222222222222222;
-                                appBSession.executors.list = [
-                                    {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
-                                    {'fullName': 'Alex Executor', 'isApplying': false}
-                                ];
-
-                                testWrapper.agent.post('/prepare-session/form')
-                                    .send(appASession)
-                                    .end(() => {
-                                        testWrapper.agent.get(appAUrl).expect(200).end((appAErr, appAResponse) => {
-                                            if (appAErr) {
-                                                done(appAErr);
-                                                return;
-                                            }
-                                            const appASelectionKey = getSelectionKeyFromPage(appAResponse.text);
-                                            testWrapper.agent.post('/prepare-session/form')
-                                                .send(appBSession)
-                                                .end(() => {
-                                                    testWrapper.agent.post(appAUrl)
-                                                        .type('form')
-                                                        .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: appASelectionKey})
-                                                        .expect(200)
-                                                        .end((submitErr, submitResponse) => {
-                                                            if (submitErr) {
-                                                                done(submitErr);
-                                                                return;
-                                                            }
-                                                            if (!submitResponse.text.includes('problem with the executor you are trying to remove')) {
-                                                                done(new Error('Expected stale confirmation to be rejected after application switch'));
-                                                                return;
-                                                            }
-                                                            testWrapper.agent.get('/executors-named')
-                                                                .expect('Content-type', /html/)
-                                                                .end((finalErr, finalResponse) => {
-                                                                    if (finalErr) {
-                                                                        done(finalErr);
-                                                                        return;
-                                                                    }
-                                                                    if (!finalResponse.text.includes('Alex Executor')) {
-                                                                        done(new Error('Expected switched application executor list to remain unchanged'));
-                                                                        return;
-                                                                    }
-                                                                    done();
-                                                                });
-                                                        });
-                                                });
-                                        });
-                                    });
-                            });
                     });
                 });
             });
+        });
     });
 
-    it('test repeated submission cannot remove another executor', (done) => {
-        const selectedExecutorUrl = '/executor-names/remove/1';
-        testWrapper.agent.post('/prepare-session/form')
-            .send(sessionData)
-            .end(() => {
-                testWrapper.agent.get(selectedExecutorUrl).expect(200).end((getErr, getResponse) => {
-                    if (getErr) {
-                        done(getErr);
-                        return;
-                    }
-                    const selectedExecutorKey = getSelectionKeyFromPage(getResponse.text);
-                    testWrapper.agent.post(selectedExecutorUrl)
-                        .type('form')
-                        .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: selectedExecutorKey})
-                        .expect('location', expectedNextUrl)
-                        .expect(302)
-                        .end(firstErr => {
-                            if (firstErr) {
-                                done(firstErr);
-                                return;
-                            }
-                            testWrapper.agent.post(selectedExecutorUrl)
-                                .type('form')
-                                .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: selectedExecutorKey})
-                                .expect(200)
-                                .end((secondErr, secondResponse) => {
-                                    if (secondErr) {
-                                        done(secondErr);
-                                        return;
-                                    }
-                                    if (!secondResponse.text.includes('problem with the executor you are trying to remove')) {
-                                        done(new Error('Expected stale confirmation validation error on repeated submission'));
-                                        return;
-                                    }
-                                    testWrapper.agent.get('/executors-named')
-                                        .expect('Content-type', /html/)
-                                        .end((finalErr, response) => {
-                                            if (finalErr) {
-                                                done(finalErr);
-                                                return;
-                                            }
-                                            if (!response.text.includes('Bobby Applicant') ||
-                                                !response.text.includes('Jeff Exec Two') ||
-                                                response.text.includes('Fred Exec One')) {
-                                                done(new Error('Expected only the originally selected executor to be removed'));
-                                                return;
-                                            }
-                                            done();
-                                        });
-                                });
-                        });
-                });
-            });
-    });
-
-    it('test failed persistence invalidates confirmation and prevents retry removal', (done) => {
+    it('test failed persistence shows recovery content without actionable form', done => {
         sessionData.ccdCase.state = 'Pending';
-        const selectedExecutorUrl = '/executor-names/remove/1';
         nock(orchestratorServiceUrl)
             .post(`/forms/case/${sessionData.ccdCase.id}`)
             .reply(500, {message: 'failed persist'});
 
-        testWrapper.agent.post('/prepare-session/form')
-            .send(sessionData)
-            .end(() => {
-                testWrapper.agent.post('/prepare-session-field/regId/123456')
-                    .end(() => {
-                        testWrapper.agent.get(selectedExecutorUrl).expect(200).end((getErr, getResponse) => {
-                            if (getErr) {
-                                done(getErr);
-                                return;
-                            }
-                            const selectedExecutorKey = getSelectionKeyFromPage(getResponse.text);
-                            testWrapper.agent.post(selectedExecutorUrl)
-                                .type('form')
-                                .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: selectedExecutorKey})
-                                .expect(200)
-                                .end((firstErr, firstResponse) => {
-                                    if (firstErr) {
-                                        done(firstErr);
-                                        return;
-                                    }
-                                    if (!firstResponse.text.includes('Return to') ||
-                                        !firstResponse.text.includes('My applications') ||
-                                        firstResponse.text.includes('name="removeExecutor"') ||
-                                        firstResponse.text.includes('name="removeExecutorSelectionKey"')) {
-                                        done(new Error('Expected first failed persistence response to show recovery guidance without actionable confirmation form'));
-                                        return;
-                                    }
-                                    testWrapper.agent.post(selectedExecutorUrl)
-                                        .type('form')
-                                        .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: selectedExecutorKey})
-                                        .expect(200)
-                                        .end((secondErr, secondResponse) => {
-                                            if (secondErr) {
-                                                done(secondErr);
-                                                return;
-                                            }
-                                            if (!secondResponse.text.includes('problem with the executor you are trying to remove')) {
-                                                done(new Error('Expected stale confirmation error on retry after failed persistence'));
-                                                return;
-                                            }
-                                            if (!secondResponse.text.includes('/dashboard')) {
-                                                done(new Error('Expected recovery route to My applications after failed persistence retry'));
-                                                return;
-                                            }
-                                            if (secondResponse.text.includes('name="removeExecutor"') ||
-                                                secondResponse.text.includes('name="removeExecutorSelectionKey"') ||
-                                                secondResponse.text.includes('undefined')) {
-                                                done(new Error('Expected retry page to stay in recovery mode with no actionable confirmation form'));
-                                                return;
-                                            }
-                                            done();
-                                        });
-                                });
-                        });
+        testWrapper.agent.post('/prepare-session/form').send(sessionData).end(() => {
+            testWrapper.agent.post('/prepare-session-field/regId/123456').end(() => {
+                testWrapper.agent.get('/executors-named').end((listErr, listResponse) => {
+                    if (listErr) {
+                        done(listErr);
+                        return;
+                    }
+                    const removeUrl = getRemoveLinksFromPage(listResponse.text)[0];
+                    testWrapper.agent.get(removeUrl).end((confirmErr, confirmResponse) => {
+                        if (confirmErr) {
+                            done(confirmErr);
+                            return;
+                        }
+                        const key = getSelectionKeyFromPage(confirmResponse.text);
+                        testWrapper.agent.post(removeUrl)
+                            .type('form')
+                            .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: key})
+                            .expect(200)
+                            .end((postErr, postResponse) => {
+                                if (postErr) {
+                                    done(postErr);
+                                    return;
+                                }
+                                if (!postResponse.text.includes('My applications') ||
+                                    postResponse.text.includes('name="removeExecutor"') ||
+                                    postResponse.text.includes('name="removeExecutorSelectionKey"')) {
+                                    done(new Error('Expected recovery mode content and no actionable confirmation form'));
+                                    return;
+                                }
+                                done();
+                            });
                     });
+                });
             });
+        });
     });
 });

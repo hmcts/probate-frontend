@@ -14,6 +14,7 @@ describe('RemoveExecutor', () => {
                 method: 'GET',
                 params: ['2'],
                 session: {
+                    removeExecutorListContext: {caseId: 12345, removeExecutorListRef: 'source-ref'},
                     form: {
                         ccdCase: {id: 12345},
                         executors: {
@@ -25,6 +26,7 @@ describe('RemoveExecutor', () => {
                         }
                     }
                 },
+                query: {source: 'source-ref'},
                 body: {}
             };
 
@@ -51,6 +53,7 @@ describe('RemoveExecutor', () => {
                 method: 'GET',
                 params: ['1'],
                 session: {
+                    removeExecutorListContext: {caseId: 12345, removeExecutorListRef: 'source-ref'},
                     form: {
                         ccdCase: {id: 12345},
                         executors: {
@@ -61,6 +64,7 @@ describe('RemoveExecutor', () => {
                         }
                     }
                 },
+                query: {source: 'source-ref'},
                 body: {}
             };
 
@@ -74,6 +78,7 @@ describe('RemoveExecutor', () => {
                 method: 'POST',
                 params: ['1'],
                 session: {
+                    removeExecutorListContext: {caseId: 12345, removeExecutorListRef: 'source-ref'},
                     form: {
                         ccdCase: {id: 12345},
                         executors: {
@@ -85,6 +90,7 @@ describe('RemoveExecutor', () => {
                         }
                     }
                 },
+                query: {source: 'source-ref'},
                 body: {
                     removeExecutorSelectionKey: 'some-key'
                 }
@@ -214,7 +220,9 @@ describe('RemoveExecutor', () => {
                 method: 'GET',
                 params: ['1wrong'],
                 session: {
+                    removeExecutorListContext: {caseId: 12345, removeExecutorListRef: 'source-ref'},
                     form: {
+                        ccdCase: {id: 12345},
                         executors: {
                             list: [
                                 {fullName: 'Applicant Name', isApplicant: true},
@@ -224,6 +232,7 @@ describe('RemoveExecutor', () => {
                         }
                     }
                 },
+                query: {source: 'source-ref'},
                 body: {}
             };
             const ctx = RemoveExecutor.getContextData(req);
@@ -233,6 +242,29 @@ describe('RemoveExecutor', () => {
                 {fullName: 'Executor One'},
                 {fullName: 'Executor Two'}
             ]);
+        });
+
+        it('should redirect GET when list source reference is missing or stale', () => {
+            const req = {
+                method: 'GET',
+                params: ['1'],
+                session: {
+                    removeExecutorListContext: {caseId: 12345, removeExecutorListRef: 'source-ref'},
+                    form: {
+                        ccdCase: {id: 12345},
+                        executors: {
+                            list: [
+                                {fullName: 'Applicant Name', isApplicant: true},
+                                {fullName: 'Executor One'}
+                            ]
+                        }
+                    }
+                },
+                query: {source: 'stale-ref'},
+                body: {}
+            };
+            const ctx = RemoveExecutor.getContextData(req);
+            expect(ctx.redirect).to.equal('/executors-named');
         });
 
         it('should reject main applicant index and not remove anyone', () => {

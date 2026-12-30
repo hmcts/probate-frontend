@@ -13,6 +13,7 @@ class RemoveExecutor extends ValidationStep {
     getContextData(req) {
         const ctx = super.getContextData(req);
         const caseId = req.session.form?.ccdCase?.id;
+        const listContext = req.session.removeExecutorListContext;
         ctx.index = req.params[0];
         ctx.validatedIndex = this.parseIndex(ctx.index);
         ctx.executorFullName = this.getExecutorNameFromList(ctx);
@@ -35,6 +36,11 @@ class RemoveExecutor extends ValidationStep {
         }
 
         if (req.method === 'GET') {
+            if (!this.hasValidListSource(req, listContext, caseId)) {
+                delete req.session.removeExecutorConfirmation;
+                ctx.redirect = '/executors-named';
+                return ctx;
+            }
             if (!this.isRemovableAdditionalExecutor(ctx)) {
                 delete req.session.removeExecutorConfirmation;
                 ctx.redirect = '/executors-named';
@@ -123,6 +129,13 @@ class RemoveExecutor extends ValidationStep {
 
     buildSelectionKey() {
         return randomUUID();
+    }
+
+    hasValidListSource(req, listContext, caseId) {
+        return Boolean(req.query?.source) &&
+            listContext &&
+            listContext.caseId === caseId &&
+            listContext.removeExecutorListRef === req.query.source;
     }
 
     hasValidSelection(activeConfirmation, submittedSelectionKey, ctx) {

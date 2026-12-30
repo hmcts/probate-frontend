@@ -17,6 +17,7 @@
     }) %}
 
 {% set summaryListRows = [] %}
+{% set removeRef = removeExecutorListRef or fields.removeExecutorListRef.value %}
   {% for executor in fields.list.value %}
     {% if loop.index0 == 0 %}
       {% set summaryListRows = (summaryListRows.push({
@@ -29,7 +30,7 @@
       value: { text: executor.fullName | safe },
       actions: {
       items: [{
-        href: "/executor-names/remove/" + loop.index0 + "?source=" + fields.removeExecutorListRef.value,
+        href: "/executor-names/remove/" + loop.index0 + "?source=" + removeRef,
         text: content.removeAction | safe,
         visuallyHiddenText: executor.fullName | safe
       }]

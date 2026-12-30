@@ -191,6 +191,62 @@ describe('executors-named', () => {
                         });
                 });
         });
+
+        it('test remove links remain functional after unsuccessful executors-named save and are not persisted', done => {
+            sessionData.ccdCase.state = 'Pending';
+            sessionData.executors.list = [
+                {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
+                {'fullName': 'Fred Exec One', 'isApplying': false},
+                {'fullName': 'Jeff Exec Two', 'isApplying': false}
+            ];
+            let removeExecutorListRefPersisted = false;
+            nock(orchestratorServiceUrl)
+                .post(`/forms/case/${sessionData.ccdCase.id}`, body => {
+                    removeExecutorListRefPersisted = Boolean(body?.executors?.removeExecutorListRef);
+                    return true;
+                })
+                .reply(500, {message: 'failed persist'});
+
+            testWrapper.agent.post('/prepare-session/form')
+                .send(sessionData)
+                .end(() => {
+                    testWrapper.agent.post('/prepare-session-field/regId/123456').end(() => {
+                        testWrapper.agent.post('/executors-named')
+                            .type('form')
+                            .send({executorsNamed: 'optionYes'})
+                            .expect(200)
+                            .end((postErr, postResponse) => {
+                                if (postErr) {
+                                    done(postErr);
+                                    return;
+                                }
+                                if (removeExecutorListRefPersisted) {
+                                    done(new Error('Expected removeExecutorListRef to stay out of persisted payload'));
+                                    return;
+                                }
+                                const links = getRemoveLinksFromPage(postResponse.text);
+                                if (links.length !== 2 ||
+                                    links.some(link => link.includes('source=undefined'))) {
+                                    done(new Error('Expected rendered remove links to remain usable after save failure'));
+                                    return;
+                                }
+                                testWrapper.agent.get(links[1])
+                                    .expect(200)
+                                    .end((confirmErr, confirmResponse) => {
+                                        if (confirmErr) {
+                                            done(confirmErr);
+                                            return;
+                                        }
+                                        if (!confirmResponse.text.includes('Jeff Exec Two')) {
+                                            done(new Error('Expected remove confirmation to open for selected executor'));
+                                            return;
+                                        }
+                                        done();
+                                    });
+                            });
+                    });
+                });
+        });
     });
 });
 
@@ -507,7 +563,121 @@ describe('remove-executor', () => {
                                     done(new Error('Expected recovery mode content and no actionable confirmation form'));
                                     return;
                                 }
-                                done();
+                                testWrapper.agent.get('/executors-named')
+                                    .expect('location', '/dashboard')
+                                    .expect(302)
+                                    .end(redirectErr => {
+                                        if (redirectErr) {
+                                            done(redirectErr);
+                                            return;
+                                        }
+                                        const reopenedApplication = JSON.parse(JSON.stringify(sessionData));
+                                        reopenedApplication.ccdCase.state = 'CasePrinted';
+                                        reopenedApplication.executors.list = [
+                                            {'fullName': 'Bobby Applicant', 'isApplying': true, 'isApplicant': true},
+                                            {'fullName': 'Fred Exec One', 'isApplying': false},
+                                            {'fullName': 'Jeff Exec Two', 'isApplying': false}
+                                        ];
+                                        reopenedApplication.executors.executorsNumber = 3;
+                                        reopenedApplication.declaration = {declarationCheckbox: 'true'};
+                                        nock(orchestratorServiceUrl)
+                                            .get(`/forms/case/${sessionData.ccdCase.id}`)
+                                            .query({probateType: 'GOP'})
+                                            .reply(200, reopenedApplication);
+                                        testWrapper.agent.get(`/get-case/${sessionData.ccdCase.id}?caseType=GOP`)
+                                            .expect('location', '/task-list')
+                                            .expect(302)
+                                            .end(reloadErr => {
+                                                if (reloadErr) {
+                                                    done(reloadErr);
+                                                    return;
+                                                }
+                                                testWrapper.agent.post('/prepare-session/form')
+                                                    .send(reopenedApplication)
+                                                    .end(() => {
+                                                        testWrapper.agent.post('/prepare-session-field')
+                                                            .send({regId: ''})
+                                                            .end(() => {
+                                                                const freshRef = 'fresh-list-ref';
+                                                                testWrapper.agent.post('/prepare-session-field')
+                                                                    .send({
+                                                                        removeExecutorListContext: {
+                                                                            caseId: sessionData.ccdCase.id,
+                                                                            removeExecutorListRef: freshRef
+                                                                        }
+                                                                    })
+                                                                    .end(() => {
+                                                                        testWrapper.agent.get(`/executor-names/remove/2?source=${freshRef}`)
+                                                                            .end((freshErr, freshResponse) => {
+                                                                                if (freshErr) {
+                                                                                    done(freshErr);
+                                                                                    return;
+                                                                                }
+                                                                                if (freshResponse.status !== 302 || freshResponse.headers.location !== '/task-list') {
+                                                                                    done(new Error(`Expected reopened journey to continue via task list, got ${freshResponse.status} ${freshResponse.headers.location || ''}`));
+                                                                                    return;
+                                                                                }
+                                                                                done();
+                                                                            });
+                                                                    });
+                                                            });
+                                                    });
+                                            });
+                                    });
+                            });
+                    });
+                });
+            });
+        });
+    });
+
+    it('test uncertain save blocks stale second-tab submission from writing data', done => {
+        sessionData.ccdCase.state = 'Pending';
+        nock(orchestratorServiceUrl)
+            .post(`/forms/case/${sessionData.ccdCase.id}`)
+            .replyWithError('connection reset by peer');
+
+        testWrapper.agent.post('/prepare-session/form').send(sessionData).end(() => {
+            testWrapper.agent.post('/prepare-session-field/regId/123456').end(() => {
+                testWrapper.agent.get('/executors-named').end((listErr, listResponse) => {
+                    if (listErr) {
+                        done(listErr);
+                        return;
+                    }
+                    const removeUrl = getRemoveLinksFromPage(listResponse.text)[0];
+                    testWrapper.agent.get(removeUrl).end((confirmErr, confirmResponse) => {
+                        if (confirmErr) {
+                            done(confirmErr);
+                            return;
+                        }
+                        const key = getSelectionKeyFromPage(confirmResponse.text);
+                        testWrapper.agent.post(removeUrl)
+                            .type('form')
+                            .send({removeExecutor: 'optionYes', removeExecutorSelectionKey: key})
+                            .expect(200)
+                            .end((failedSaveErr) => {
+                                if (failedSaveErr) {
+                                    done(failedSaveErr);
+                                    return;
+                                }
+                                const staleWriteScope = nock(orchestratorServiceUrl)
+                                    .post(`/forms/case/${sessionData.ccdCase.id}`)
+                                    .reply(200, sessionData);
+                                testWrapper.agent.post('/executors-named')
+                                    .type('form')
+                                    .send({executorsNamed: 'optionYes'})
+                                    .expect(200)
+                                    .end((stalePostErr, stalePostResponse) => {
+                                        if (stalePostErr) {
+                                            done(stalePostErr);
+                                            return;
+                                        }
+                                        if (staleWriteScope.isDone()) {
+                                            done(new Error('Expected stale second-tab submission to be blocked from persisting'));
+                                            return;
+                                        }
+                                        done();
+                                    });
                             });
                     });
                 });

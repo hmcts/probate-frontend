@@ -14,14 +14,37 @@ class ExecutorsNamed extends ValidationStep {
         return '/executors-named';
     }
 
-    getContextData(req) {
+    getContextData(req, res) {
         let ctx = super.getContextData(req);
         ctx = this.createExecutorList(ctx, req.session.form);
         this.setCodicilFlagInCtx(ctx, req.session.form);
+
         const caseId = req.session.form?.ccdCase?.id;
+        const recoveryRequired = req.session.removeExecutorRecoveryRequired;
+        if (recoveryRequired && recoveryRequired.caseId === caseId) {
+            const recoveryReloaded = req.session.removeExecutorRecoveryReloaded;
+            if (recoveryReloaded && recoveryReloaded.caseId === caseId) {
+                delete req.session.removeExecutorRecoveryRequired;
+                delete req.session.removeExecutorLastSelectedName;
+                delete req.session.removeExecutorConfirmation;
+                delete req.session.removeExecutorListContext;
+                delete req.session.removeExecutorRollback;
+                delete req.session.removeExecutorRecoveryReloaded;
+            } else {
+                if (req.method === 'GET') {
+                    ctx.redirect = '/dashboard';
+                }
+                ctx.removeExecutorRecoveryRequired = true;
+            }
+        }
+
         const removeExecutorListRef = randomUUID();
         req.session.removeExecutorListContext = {caseId, removeExecutorListRef};
         ctx.removeExecutorListRef = removeExecutorListRef;
+        if (res?.locals) {
+            res.locals.removeExecutorListRef = removeExecutorListRef;
+        }
+
         const isExecutorsNamedSubmission = req.method === 'POST' && req.path === ExecutorsNamed.getUrl();
         const executorsNamedSubmitted = Object.prototype.hasOwnProperty.call(req.body || {}, 'executorsNamed');
         if (isExecutorsNamedSubmission && !executorsNamedSubmitted) {
@@ -87,6 +110,10 @@ class ExecutorsNamed extends ValidationStep {
     }
 
     handlePost(ctx, errors, formdata, session) {
+        if (ctx.removeExecutorRecoveryRequired) {
+            errors.push(FieldError('formSubmissionUnsuccessful', 'required', 'common', ctx, session.language));
+            return [ctx, errors];
+        }
         const isSaveAndClose = typeof get(ctx, 'isSaveAndClose') !== 'undefined' && get(ctx, 'isSaveAndClose') === 'true';
         if (!isSaveAndClose) {
             if (ctx.list.length < 1 || ctx.list.length > 20) {

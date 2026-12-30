@@ -23,18 +23,14 @@ class RemoveExecutor extends ValidationStep {
 
         const recoveryRequired = req.session.removeExecutorRecoveryRequired;
         if (recoveryRequired && recoveryRequired.caseId === caseId) {
-            const recoverySource = recoveryRequired.removeExecutorListRef;
-            const requestedSource = req.query?.source;
-            const hasReloadedSavedApplication = req.method === 'GET' &&
-                typeof requestedSource === 'string' &&
-                requestedSource.length > 0 &&
-                recoverySource &&
-                requestedSource !== recoverySource;
-
-            if (hasReloadedSavedApplication) {
+            const recoveryReloaded = req.session.removeExecutorRecoveryReloaded;
+            if (recoveryReloaded && recoveryReloaded.caseId === caseId) {
                 delete req.session.removeExecutorRecoveryRequired;
                 delete req.session.removeExecutorLastSelectedName;
                 delete req.session.removeExecutorConfirmation;
+                delete req.session.removeExecutorListContext;
+                delete req.session.removeExecutorRollback;
+                delete req.session.removeExecutorRecoveryReloaded;
             } else if (req.method === 'GET') {
                 ctx.redirect = '/dashboard';
                 return ctx;
@@ -252,6 +248,9 @@ class RemoveExecutor extends ValidationStep {
         }
         req.session.form.executors = rollback.executors;
         req.session.form.declaration = rollback.declaration;
+        delete req.session.removeExecutorConfirmation;
+        delete req.session.removeExecutorListContext;
+        delete req.session.removeExecutorRollback;
     }
 }
 

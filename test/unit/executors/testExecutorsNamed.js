@@ -200,6 +200,17 @@ describe('ExecutorsNamed', () => {
             [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
             expect(ctx.executorsNumber).to.equal(2);
         });
+
+        it('should block stale submissions when remove-executor recovery is required', () => {
+            ctx.removeExecutorRecoveryRequired = true;
+            ctx.executorsNamed = 'optionYes';
+            ctx.list = [{fullName: 'Executor 1'}, {fullName: 'Executor 2'}];
+            [ctx, errors] = ExecutorsNamed.handlePost(ctx, errors, formdata, session);
+            expect(errors).to.have.lengthOf(1);
+            expect(errors[0].field).to.equal('formSubmissionUnsuccessful');
+            expect(errors[0].href).to.equal('#formSubmissionUnsuccessful');
+            expect(errors[0].msg).to.include('could not be saved');
+        });
     });
 
     describe('ExecutorsNamed validate', () => {

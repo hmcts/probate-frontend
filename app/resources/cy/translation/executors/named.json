@@ -19,7 +19,8 @@
     "executorsNamed": {
       "required": "Dewiswch ‘Oes’ os oes mwy o ysgutorion wedi’u henwi yn yr ewyllys",
       "requiredCodicils": "Dewiswch ‘Oes’ os oes mwy o ysgutorion wedi’u henwi yn yr ewyllys neu ei godisiliau",
-      "invalid": "Rhaid i nifer yr ysgutorion fod yn rhif cyfan rhwng 1 a 20"
+      "invalid": "Dewiswch ‘Oes’ neu ‘Nac oes’",
+      "invalidExecutorCount": "Rhaid i nifer yr ysgutorion fod yn rhif cyfan rhwng 1 a 20"
     }
   }
 }

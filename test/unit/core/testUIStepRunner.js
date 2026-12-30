@@ -189,4 +189,163 @@ describe('UIStepRunner', () => {
             done();
         });
     });
+
+    it('should mark declaration changed after confirmed executor removal', (done) => {
+        const reqRemovalYes = {
+            session: {
+                language: 'en',
+                haveAllExecutorsDeclared: 'false',
+                form: {
+                    declaration: {
+                        declarationCheckbox: 'true'
+                    },
+                    executors: {
+                        executorsNumber: 3,
+                        otherExecutorsApplying: true,
+                        list: [
+                            {fullName: 'Applicant', isApplicant: true, isApplying: true},
+                            {fullName: 'Executor One', isApplying: true},
+                            {fullName: 'Executor Two', isApplying: false}
+                        ]
+                    }
+                },
+                back: ['hello']
+            },
+            body: {
+                removeExecutor: 'optionYes'
+            },
+            params: ['2'],
+            get: sinon.stub().returns('localhost'),
+            log: {
+                error: sinon.spy(),
+                info: sinon.spy()
+            }
+        };
+        const step = {
+            name: 'RemoveExecutor',
+            section: 'executors',
+            schemaFile: {$id: 'remove-executor'},
+            validate: () => [true, []],
+            getUrlWithContext: () => '/executor-names/remove/2',
+            getContextData: () => ({
+                removeExecutor: 'optionYes',
+                index: 2,
+                executorsNumber: 2,
+                list: [
+                    {fullName: 'Applicant', isApplicant: true, isApplying: true},
+                    {fullName: 'Executor One', isApplying: true},
+                    {fullName: 'Executor Two', isApplying: false}
+                ]
+            }),
+            handlePost: (ctx) => {
+                ctx.list.splice(ctx.index, 1);
+                ctx.executorsNumber = ctx.list.length;
+                return [ctx, []];
+            },
+            nextStepUrl: () => '/executors-named',
+            action: ctx => [ctx, reqRemovalYes.session.form],
+            shouldPersistFormData: () => false,
+            generateFields: () => ({}),
+            constructor: {
+                getUrl: () => '/executor-names/remove/2'
+            }
+        };
+        const res = {
+            redirect: sinon.spy(),
+            status: sinon.stub().returnsThis(),
+            render: sinon.spy()
+        };
+
+        const runner = new UIStepRunner();
+        co(function* () {
+            yield runner.handlePost(step, reqRemovalYes, res);
+            expect(reqRemovalYes.session.form.declaration.declarationCheckbox).to.equal('false');
+            expect(reqRemovalYes.session.form.declaration.hasDataChanged).to.equal('true');
+            expect(reqRemovalYes.session.form.executors.executorsNumber).to.equal(2);
+            expect(reqRemovalYes.session.form.executors.list).to.deep.equal([
+                {fullName: 'Applicant', isApplicant: true, isApplying: true},
+                {fullName: 'Executor One', isApplying: true}
+            ]);
+            expect(res.redirect).to.have.been.calledWith('/executors-named');
+            done();
+        });
+    });
+
+    it('should not mark declaration changed when executor removal is not confirmed', (done) => {
+        const reqRemovalNo = {
+            session: {
+                language: 'en',
+                haveAllExecutorsDeclared: 'false',
+                form: {
+                    declaration: {
+                        declarationCheckbox: 'true'
+                    },
+                    executors: {
+                        executorsNumber: 3,
+                        otherExecutorsApplying: true,
+                        list: [
+                            {fullName: 'Applicant', isApplicant: true, isApplying: true},
+                            {fullName: 'Executor One', isApplying: true},
+                            {fullName: 'Executor Two', isApplying: false}
+                        ]
+                    }
+                },
+                back: ['hello']
+            },
+            body: {
+                removeExecutor: 'optionNo'
+            },
+            params: ['2'],
+            get: sinon.stub().returns('localhost'),
+            log: {
+                error: sinon.spy(),
+                info: sinon.spy()
+            }
+        };
+        const step = {
+            name: 'RemoveExecutor',
+            section: 'executors',
+            schemaFile: {$id: 'remove-executor'},
+            validate: () => [true, []],
+            getUrlWithContext: () => '/executor-names/remove/2',
+            getContextData: () => ({
+                removeExecutor: 'optionNo',
+                index: 2,
+                executorsNumber: 3,
+                list: [
+                    {fullName: 'Applicant', isApplicant: true, isApplying: true},
+                    {fullName: 'Executor One', isApplying: true},
+                    {fullName: 'Executor Two', isApplying: false}
+                ]
+            }),
+            handlePost: (ctx) => [ctx, []],
+            nextStepUrl: () => '/executors-named',
+            action: ctx => [ctx, reqRemovalNo.session.form],
+            shouldPersistFormData: () => false,
+            generateFields: () => ({}),
+            constructor: {
+                getUrl: () => '/executor-names/remove/2'
+            }
+        };
+        const res = {
+            redirect: sinon.spy(),
+            status: sinon.stub().returnsThis(),
+            render: sinon.spy()
+        };
+
+        const runner = new UIStepRunner();
+        co(function* () {
+            yield runner.handlePost(step, reqRemovalNo, res);
+            expect(reqRemovalNo.session.form.declaration.declarationCheckbox).to.equal('true');
+            expect(reqRemovalNo.session.form.declaration.hasDataChanged).to.equal(undefined);
+            expect(reqRemovalNo.session.form.executors.executorsNumber).to.equal(3);
+            expect(reqRemovalNo.session.form.executors.list).to.deep.equal([
+                {fullName: 'Applicant', isApplicant: true, isApplying: true},
+                {fullName: 'Executor One', isApplying: true},
+                {fullName: 'Executor Two', isApplying: false}
+            ]);
+            expect(res.redirect.firstCall.args[0]).to.equal('/executors-named');
+            done();
+        });
+    });
 });

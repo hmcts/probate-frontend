@@ -1,0 +1,15 @@
+{
+  "title": "Dileu ysgutor",
+  "question": "Ydych chi&rsquo;n si&wcirc;r eich bod eisiau dileu {executorFullName}?",
+  "optionYes": "Ydw",
+  "optionNo": "Nac ydw",
+  "recoveryMessage": "Dychwelwch i <a class='govuk-link' href='/dashboard'>Fy ngheisiadau</a> i ail-lwytho eich cais wedi’i gadw cyn rhoi cynnig arall.",
+
+  "errors": {
+    "removeExecutor": {
+      "required": "Dewiswch &lsquo;ydw&rsquo; os ydych eisiau dileu {executorFullName}",
+      "invalid": "Dewiswch &lsquo;ydw&rsquo; neu &lsquo;nac ydw&rsquo;",
+      "invalidExecutor": "Mae problem gyda’r ysgutor rydych yn ceisio ei ddileu"
+    }
+  }
+}

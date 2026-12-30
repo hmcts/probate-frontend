@@ -167,6 +167,12 @@ const getCase = (req, res, next, checkDeclarationStatuses, screenersCompleted = 
             .then(result => {
                 if (redirectingFromDashboard || screenersCompleted) {
                     session.form = result;
+                    session.removeExecutorRecoveryReloaded = {caseId: result?.ccdCase?.id};
+                    delete session.removeExecutorRecoveryRequired;
+                    delete session.removeExecutorLastSelectedName;
+                    delete session.removeExecutorConfirmation;
+                    delete session.removeExecutorListContext;
+                    delete session.removeExecutorRollback;
                     res.redirect('/task-list');
                 } else {
                     if (checkDeclarationStatuses) {
